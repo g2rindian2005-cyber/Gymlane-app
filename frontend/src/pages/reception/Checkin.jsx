@@ -1,7 +1,7 @@
 // Reception check-in / check-out — camera QR scanner + today's attendance.
 // Scans a member QR (JSON {"t": "..."} or bare token) and posts it to the
 // attendance endpoints. Mode toggle switches between check-in and check-out.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../api/client';
 import QrScanner from '../../components/QrScanner';
 import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, formatDate, inputCls } from '../../components/ui';
@@ -27,6 +27,20 @@ export default function Checkin() {
   // Check-in by Membership ID — the primary method on the live HTTP site,
   // where browsers block camera access so the QR scanner cannot start.
   const [membershipId, setMembershipId] = useState('');
+  // Timer for the auto-reset after a successful check-in/out — cleared when
+  // the user resets manually, switches mode, or leaves the page, so a stray
+  // reset never fires afterwards.
+  const resetTimerRef = useRef(null);
+  useEffect(() => () => {
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+  }, []);
+
+  function clearResetTimer() {
+    if (resetTimerRef.current) {
+      clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+  }
 
   const loadToday = useCallback(async () => {
     setTodayLoading(true);
@@ -62,6 +76,14 @@ export default function Checkin() {
       const { data } = await api.post(endpoint, { token });
       setResult({ ...data, mode: effectiveMode });
       loadToday();
+      // Auto-reset for the next member: show the success card briefly, then
+      // return to the scanner automatically so the next member can be
+      // checked in right away without an extra click.
+      clearResetTimer();
+      resetTimerRef.current = setTimeout(() => {
+        resetTimerRef.current = null;
+        scanAgain();
+      }, 2000);
     } catch (err) {
       setError(err.response?.data?.error || `Check-${effectiveMode === 'check-in' ? 'in' : 'out'} failed. Please try again.`);
     } finally {
@@ -69,14 +91,20 @@ export default function Checkin() {
     }
   }
 
+  // Reset to the scanner for the next member — used by the manual button
+  // and by the auto-reset timer after a successful check-in/out.
   function scanAgain() {
+    clearResetTimer();
     setResult(null);
     setError('');
+    setMembershipId('');
+    setManualToken('');
     setScanKey((k) => k + 1);
   }
 
   function switchMode(next) {
     if (next === mode) return;
+    clearResetTimer();
     setMode(next);
     setResult(null);
     setError('');
@@ -151,6 +179,7 @@ export default function Checkin() {
               <Button variant="secondary" onClick={scanAgain} className="mt-4">
                 Scan next member
               </Button>
+              <p className="mt-2 text-xs text-gray-500">Ready for the next member automatically in a moment.</p>
             </div>
           ) : (
             <QrScanner key={scanKey} onScan={handleScan} onError={setError} />

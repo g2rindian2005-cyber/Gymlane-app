@@ -1,5 +1,6 @@
 // Member profile — view and edit own details — FitManager Pro style.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import { Avatar, Badge, Button, Card, Field, PageHeader, Spinner, formatDate, inputCls } from '../../components/ui';
 
@@ -7,12 +8,19 @@ const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went 
 const toDateInput = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 
 export default function MemberProfile() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({ fullName: '', phone: '', dateOfBirth: '', gender: '', address: '', heightCm: '', weightKg: '', fitnessGoal: '' });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  // Timer for the auto-back after a successful save — cleared on unmount
+  // so a stray navigation never fires after leaving the page.
+  const backTimerRef = useRef(null);
+  useEffect(() => () => {
+    if (backTimerRef.current) clearTimeout(backTimerRef.current);
+  }, []);
 
   const load = async () => {
     try {
@@ -52,7 +60,16 @@ export default function MemberProfile() {
         fitnessGoal: form.fitnessGoal || null,
       });
       setProfile(data);
-      setMsg('Profile updated ✓');
+      setMsg('Profile updated ✓ — going back…');
+      // Auto-back: show the success message briefly, then return to the
+      // previous page. If the form was opened directly (no previous page
+      // in history), fall back to the member dashboard instead.
+      if (backTimerRef.current) clearTimeout(backTimerRef.current);
+      backTimerRef.current = setTimeout(() => {
+        backTimerRef.current = null;
+        if (window.history.length > 1) navigate(-1);
+        else navigate('/member');
+      }, 1500);
     } catch (err) {
       setMsg(errMsg(err));
     } finally {
