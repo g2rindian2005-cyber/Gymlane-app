@@ -41,6 +41,24 @@ function parseToken(raw) {
   return trimmed;
 }
 
+// Resolve a member by QR token OR by Membership ID (e.g. GYM-2026-0005).
+// The input may be a bare token, a QR JSON payload {"t": "..."} (already
+// parsed by parseToken), or a Membership ID (case-insensitive). QR token is
+// tried first; Membership ID is the fallback so reception can check in a
+// member without a working camera (e.g. on plain HTTP, where browsers block
+// camera access).
+async function findMemberByIdentifier(token) {
+  const byToken = await prisma.member.findUnique({
+    where: { qrToken: token },
+    include: { user: { select: { id: true, fullName: true, email: true } } },
+  });
+  if (byToken) return byToken;
+  return prisma.member.findUnique({
+    where: { membershipId: token.toUpperCase() },
+    include: { user: { select: { id: true, fullName: true, email: true } } },
+  });
+}
+
 const MEMBER_INCLUDE = {
   include: {
     member: {
@@ -87,11 +105,8 @@ async function checkIn(req, res, next) {
     const token = parseToken(req.body?.token);
     if (!token) return res.status(400).json({ error: 'token is required' });
 
-    const member = await prisma.member.findUnique({
-      where: { qrToken: token },
-      include: { user: { select: { id: true, fullName: true, email: true } } },
-    });
-    if (!member) return res.status(404).json({ error: 'Invalid QR token' });
+    const member = await findMemberByIdentifier(token);
+    if (!member) return res.status(404).json({ error: 'Invalid QR token or Membership ID' });
     if (member.status !== 'ACTIVE') {
       return res.status(403).json({ error: `Membership is ${member.status.toLowerCase()}, check-in not allowed` });
     }
@@ -143,11 +158,8 @@ async function checkOut(req, res, next) {
     const token = parseToken(req.body?.token);
     if (!token) return res.status(400).json({ error: 'token is required' });
 
-    const member = await prisma.member.findUnique({
-      where: { qrToken: token },
-      include: { user: { select: { id: true, fullName: true, email: true } } },
-    });
-    if (!member) return res.status(404).json({ error: 'Invalid QR token' });
+    const member = await findMemberByIdentifier(token);
+    if (!member) return res.status(404).json({ error: 'Invalid QR token or Membership ID' });
 
     const open = await prisma.attendance.findFirst({
       where: {

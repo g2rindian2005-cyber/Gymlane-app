@@ -24,6 +24,9 @@ export default function Checkin() {
   // Phase 9 manual token entry (camera scanner above is the Phase 10 UI,
   // kept here since it already exists; manual entry works without a camera).
   const [manualToken, setManualToken] = useState('');
+  // Check-in by Membership ID — the primary method on the live HTTP site,
+  // where browsers block camera access so the QR scanner cannot start.
+  const [membershipId, setMembershipId] = useState('');
 
   const loadToday = useCallback(async () => {
     setTodayLoading(true);
@@ -82,10 +85,41 @@ export default function Checkin() {
 
   return (
     <div>
-      <PageHeader title="Check-in / Check-out" subtitle="Scan a member's QR code with the camera, or enter their token manually." />
+      <PageHeader title="Check-in / Check-out" subtitle="Check in a member by Membership ID, or scan their QR code with the camera." />
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card>
+          <div className="mb-4">
+            <Field label="Check-in by Membership ID">
+              <input
+                className={`${inputCls} font-mono`}
+                value={membershipId}
+                onChange={(e) => setMembershipId(e.target.value.toUpperCase())}
+                placeholder="e.g. GYM-2026-0005"
+              />
+            </Field>
+            <p className="mt-1.5 text-xs text-gray-500">
+              Type the Membership ID from the member&apos;s card (e.g. GYM-2026-0005). No camera needed.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Button
+                disabled={busy || !membershipId.trim()}
+                onClick={async () => { const v = membershipId.trim().toUpperCase(); setMembershipId(''); await handleScan(v, 'check-in'); }}
+                className="flex-1"
+              >
+                ✓ Check-in
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy || !membershipId.trim()}
+                onClick={async () => { const v = membershipId.trim().toUpperCase(); setMembershipId(''); await handleScan(v, 'check-out'); }}
+                className="flex-1"
+              >
+                Check-out
+              </Button>
+            </div>
+          </div>
+
           <div className="mb-4 flex gap-2">
             <Button
               variant={mode === 'check-in' ? 'primary' : 'secondary'}
