@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "amazon-cognito-identity-js": "^6.3.22",
     "axios": "^1.21.1",
     "html5-qrcode": "^2.3.8",
     "react": "^19.3.1",

@@ -55,7 +55,7 @@ async function createUser(req, res, next) {
     }
     const roleName = role.toUpperCase();
     if (!['ADMIN', 'TRAINER', 'RECEPTIONIST'].includes(roleName)) {
-      return res.status(400).json({ error: 'Staff roles: ADMIN, TRAINER, RECEPTIONIST (members use /auth/register)' });
+      return res.status(400).json({ error: 'Staff roles: ADMIN, TRAINER, RECEPTIONIST (members self-register on the login page via Cognito)' });
     }
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return res.status(409).json({ error: 'Email already registered' });

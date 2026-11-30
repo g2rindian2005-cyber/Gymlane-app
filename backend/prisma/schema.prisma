@@ -27,7 +27,11 @@ model Role {
 model User {
   id           Int       @id @default(autoincrement())
   email        String    @unique
-  passwordHash String
+  // Nullable: Cognito owns the password now; legacy bcrypt hashes remain
+  // for pre-migration users but are no longer used to sign in.
+  passwordHash String?
+  // Cognito user sub (stable link between the Cognito account and this row).
+  cognitoSub   String?   @unique
   fullName     String
   phone        String?
   roleId       Int
