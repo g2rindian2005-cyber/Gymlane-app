@@ -1,0 +1,121 @@
+{
+  "alb_dns_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "gymlane-alb-81587359.us-east-1.elb.amazonaws.com"
+  },
+  "backend_public_ip": {
+    "sensitive": false,
+    "type": "string",
+    "value": "3.85.228.73"
+  },
+  "backend_url": {
+    "sensitive": false,
+    "type": "string",
+    "value": "http://gymlane-alb-81587359.us-east-1.elb.amazonaws.com/api"
+  },
+  "cognito_user_pool_client_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "1khub7gmslt5skjlarcm4bo511"
+  },
+  "cognito_user_pool_domain": {
+    "sensitive": false,
+    "type": "string",
+    "value": "us-east-1_U9RlxiPTG"
+  },
+  "cognito_user_pool_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "us-east-1_U9RlxiPTG"
+  },
+  "domain_url": {
+    "sensitive": false,
+    "type": "string",
+    "value": "http://gymlane.com"
+  },
+  "frontend_public_ip": {
+    "sensitive": false,
+    "type": "string",
+    "value": "44.199.242.202"
+  },
+  "frontend_url": {
+    "sensitive": false,
+    "type": "string",
+    "value": "http://gymlane-alb-81587359.us-east-1.elb.amazonaws.com"
+  },
+  "rds_db_names": {
+    "sensitive": false,
+    "type": [
+      "object",
+      {
+        "admin": "string",
+        "member": "string",
+        "reception": "string",
+        "trainer": "string"
+      }
+    ],
+    "value": {
+      "admin": "gymlane",
+      "member": "gymlane_member",
+      "reception": "gymlane_reception",
+      "trainer": "gymlane_trainer"
+    }
+  },
+  "rds_endpoints": {
+    "sensitive": false,
+    "type": [
+      "object",
+      {
+        "admin": "string",
+        "member": "string",
+        "reception": "string",
+        "trainer": "string"
+      }
+    ],
+    "value": {
+      "admin": "gymlane-admin.cmt68gswevrw.us-east-1.rds.amazonaws.com:5432",
+      "member": "gymlane-member.cmt68gswevrw.us-east-1.rds.amazonaws.com:5432",
+      "reception": "gymlane-reception.cmt68gswevrw.us-east-1.rds.amazonaws.com:5432",
+      "trainer": "gymlane-trainer.cmt68gswevrw.us-east-1.rds.amazonaws.com:5432"
+    }
+  },
+  "rds_main_endpoint": {
+    "sensitive": false,
+    "type": "string",
+    "value": "gymlane-admin.cmt68gswevrw.us-east-1.rds.amazonaws.com:5432"
+  },
+  "route53_name_servers": {
+    "sensitive": false,
+    "type": [
+      "list",
+      "string"
+    ],
+    "value": [
+      "ns-1003.awsdns-61.net",
+      "ns-1330.awsdns-38.org",
+      "ns-1829.awsdns-36.co.uk",
+      "ns-49.awsdns-06.com"
+    ]
+  },
+  "route53_zone_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "Z0147485SB32EU0MT5Q6"
+  },
+  "s3_images_bucket": {
+    "sensitive": false,
+    "type": "string",
+    "value": "gymlane-images-357537384714"
+  },
+  "s3_logs_bucket": {
+    "sensitive": false,
+    "type": "string",
+    "value": "gymlane-logs-357537384714"
+  },
+  "sns_topic_arn": {
+    "sensitive": false,
+    "type": "string",
+    "value": "arn:aws:sns:us-east-1:357537384714:gymlane-notifications"
+  }
+}
