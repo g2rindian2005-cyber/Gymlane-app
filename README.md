@@ -1,5 +1,7 @@
 # Gymlane — Smart Gym Management & Automation System
 
+Created by **Gokul Rathod** ([g2rindian2005-cyber](https://github.com/g2rindian2005-cyber))
+
 A professional, full-stack Gym Management & Automation System for real-world gym businesses. Automates member registration, memberships, payments, QR attendance, trainer management, workout & diet plans, fitness tracking, notifications and reports.
 
 ## Tech Stack

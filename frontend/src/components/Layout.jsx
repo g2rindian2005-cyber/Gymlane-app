@@ -153,6 +153,9 @@ export default function Layout() {
             <Icon d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" className="h-5 w-5 shrink-0" />
             Log out
           </button>
+          <p className="mt-4 text-center text-[11px] text-gray-500">
+            Created by <span className="font-semibold text-neon-soft">Gokul Rathod</span>
+          </p>
         </div>
       </aside>
 

@@ -164,6 +164,9 @@ export default function Login() {
           <p className="mt-6 text-center text-xs leading-relaxed text-gray-500">
             Demo — Admin: admin@gymlane.local / Admin@123 · Member: member@gymlane.local / Member@123
           </p>
+          <p className="mt-3 text-center text-xs text-gray-500">
+            Created by <span className="font-semibold text-neon-soft">Gokul Rathod</span>
+          </p>
         </div>
       </div>
     </div>
