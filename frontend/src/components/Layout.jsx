@@ -1,9 +1,10 @@
 // App layout — FitManager Pro style: icon sidebar (role-based) + topbar with
 // search pill, notification bell, theme toggle and user avatar. Sidebar is KEPT
 // (user: "pahele jaisa rahendo") — only restyled, never moved to the top.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../api/client';
 import NotificationsBell from './NotificationsBell';
 import { Avatar } from './ui';
 
@@ -91,6 +92,45 @@ export default function Layout() {
   const nav = NAV[user?.role] || [];
   const home = user?.role === 'ADMIN' ? '/admin' : user?.role === 'MEMBER' ? '/member' : user?.role === 'TRAINER' ? '/trainer' : '/reception';
   const membersPage = user?.role === 'ADMIN' ? '/admin/members' : user?.role === 'RECEPTIONIST' ? '/reception/members' : user?.role === 'TRAINER' ? '/trainer/members' : '/member';
+  const [side, setSide] = useState(null);
+
+  /* Sidebar spotlight card — fills the gap under the nav links with real
+     role-specific info (member plan, today's check-ins). Failures are silent:
+     the card simply falls back to a motivational tile. */
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        if (user?.role === 'MEMBER') {
+          const res = await api.get('/subscriptions');
+          const list = Array.isArray(res.data) ? res.data : res.data?.items || res.data?.subscriptions || [];
+          const active = list.find((s) => s.status === 'ACTIVE') || list[0];
+          if (alive && active) {
+            setSide({
+              kind: 'plan',
+              plan: active.plan?.name || active.planName || 'Membership',
+              till: active.endDate || active.end_date || '',
+            });
+          }
+        } else if (user?.role === 'ADMIN' || user?.role === 'RECEPTIONIST') {
+          const [todayRes, membersRes] = await Promise.all([
+            api.get('/attendance/today', { params: { limit: 100 } }).catch(() => null),
+            api.get('/members', { params: { limit: 1 } }).catch(() => null),
+          ]);
+          if (!alive) return;
+          const todayList = todayRes ? (Array.isArray(todayRes.data) ? todayRes.data : todayRes.data?.items || []) : [];
+          setSide({
+            kind: 'today',
+            checkins: todayList.length,
+            members: membersRes?.data?.total || 0,
+          });
+        }
+      } catch {
+        /* leave the fallback tile */
+      }
+    })();
+    return () => { alive = false; };
+  }, [user?.role]);
 
   function toggleTheme() {
     const next = !light;
@@ -121,7 +161,7 @@ export default function Layout() {
             <div className="mt-0.5 text-[11px] text-gray-400">Stronger. Healthier. Happier.</div>
           </div>
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
+        <nav className="space-y-1 px-3 py-2">
           {nav.map((item) => (
             <NavLink
               key={item.to}
@@ -141,6 +181,41 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        {/* Sidebar spotlight — fills the gap under the nav links. */}
+        <div className="flex-1 overflow-hidden px-3 pb-2 pt-1">
+          <div className="relative flex h-full min-h-[140px] flex-col overflow-hidden rounded-2xl border border-white/10">
+            <img src="/images/member-quote.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+            <div className="relative mt-auto p-4">
+              {user?.role === 'MEMBER' && side?.kind === 'plan' ? (
+                <>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-neon-soft">My Membership</div>
+                  <div className="mt-1 text-base font-bold leading-tight">{side.plan}</div>
+                  {side.till && <div className="mt-0.5 text-xs text-gray-300">Valid till {new Date(side.till).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>}
+                  <button onClick={() => { setOpen(false); navigate('/member/payments'); }} className="mt-3 rounded-lg bg-neon px-3 py-2 text-xs font-bold text-black hover:brightness-110">Renew Now</button>
+                </>
+              ) : (user?.role === 'ADMIN' || user?.role === 'RECEPTIONIST') && side?.kind === 'today' ? (
+                <>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-neon-soft">Today at a glance</div>
+                  <div className="mt-1 text-base font-bold leading-tight">{side.checkins} check-ins today</div>
+                  <div className="mt-0.5 text-xs text-gray-300">{side.members} total members</div>
+                  <button onClick={() => { setOpen(false); navigate(user?.role === 'ADMIN' ? '/admin/attendance' : '/reception/attendance'); }} className="mt-3 rounded-lg bg-neon px-3 py-2 text-xs font-bold text-black hover:brightness-110">View Attendance</button>
+                </>
+              ) : user?.role === 'TRAINER' ? (
+                <>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-neon-soft">Train strong</div>
+                  <div className="mt-1 text-base font-bold leading-tight">You are stronger than you think!</div>
+                  <button onClick={() => { setOpen(false); navigate('/trainer/workouts'); }} className="mt-3 rounded-lg bg-neon px-3 py-2 text-xs font-bold text-black hover:brightness-110">Create Plan</button>
+                </>
+              ) : (
+                <>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-neon-soft">Stronger. Healthier. Happier.</div>
+                  <div className="mt-1 text-base font-bold leading-tight">No excuses. Just results.</div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
         <div className="border-t border-white/10 p-4">
           <div className="flex items-center gap-3">
             <Avatar name={user?.fullName || user?.email} />

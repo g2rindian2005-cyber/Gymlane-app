@@ -162,7 +162,7 @@ export default function Checkin() {
           </div>
         </Card>
 
-        <Card>
+        <Card className="flex flex-col">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Today&apos;s attendance</h2>
             <Badge tone="orange">
@@ -171,34 +171,36 @@ export default function Checkin() {
           </div>
           <p className="mt-1 text-xs text-gray-500">{formatDate(new Date().toISOString())}</p>
 
-          {todayLoading ? (
-            <Spinner label="Loading today's attendance…" />
-          ) : todayError ? (
-            <div className="mt-4 rounded-lg border border-red-800 bg-red-900/30 px-4 py-3 text-sm text-red-200">
-              {todayError}
-            </div>
-          ) : today.length === 0 ? (
-            <Empty message="No check-ins yet today." />
-          ) : (
-            <ul className="mt-3 divide-y divide-gray-800">
-              {today.map((row) => (
-                <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-gray-100">{row.memberName || '—'}</p>
-                    <p className="text-xs text-gray-500">{row.membershipId || ''}</p>
-                  </div>
-                  <div className="shrink-0 text-right text-xs">
-                    <p className="text-gray-300">In {timeOf(row.checkInAt)}</p>
-                    <p className={row.checkOutAt ? 'text-gray-300' : 'text-amber-400'}>
-                      {row.checkOutAt ? `Out ${timeOf(row.checkOutAt)}` : 'Still in gym'}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="flex-1">
+            {todayLoading ? (
+              <Spinner label="Loading today's attendance…" />
+            ) : todayError ? (
+              <div className="mt-4 rounded-lg border border-red-800 bg-red-900/30 px-4 py-3 text-sm text-red-200">
+                {todayError}
+              </div>
+            ) : today.length === 0 ? (
+              <Empty message="No check-ins yet today." />
+            ) : (
+              <ul className="mt-3 divide-y divide-gray-800">
+                {today.map((row) => (
+                  <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-gray-100">{row.memberName || '—'}</p>
+                      <p className="text-xs text-gray-500">{row.membershipId || ''}</p>
+                    </div>
+                    <div className="shrink-0 text-right text-xs">
+                      <p className="text-gray-300">In {timeOf(row.checkInAt)}</p>
+                      <p className={row.checkOutAt ? 'text-gray-300' : 'text-amber-400'}>
+                        {row.checkOutAt ? `Out ${timeOf(row.checkOutAt)}` : 'Still in gym'}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
-          <Button variant="ghost" onClick={loadToday} className="mt-3 px-0 text-neon-soft hover:bg-transparent hover:text-neon-light">
+          <Button variant="ghost" onClick={loadToday} className="mt-3 self-start px-0 text-neon-soft hover:bg-transparent hover:text-neon-light">
             Refresh list
           </Button>
         </Card>

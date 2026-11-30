@@ -207,7 +207,7 @@ export default function Assistant() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto w-full max-w-5xl space-y-5">
       <PageHeader
         title="AI Fitness Assistant"
         subtitle="A local fitness helper — answers come from a built-in knowledge base, no data leaves the app."
@@ -222,7 +222,7 @@ export default function Assistant() {
               : 'No progress entries yet — log one to get personalised answers.'}
       </p>
 
-      <Card className="flex h-[62vh] flex-col overflow-hidden p-0">
+      <Card className="flex h-[70vh] flex-col overflow-hidden p-0">
         <div className="flex items-center gap-3 border-b border-gray-800 px-4 py-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neon text-base font-black text-black shadow-[0_0_16px_rgba(57,255,20,0.35)]">G</span>
           <div>

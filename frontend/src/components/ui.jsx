@@ -144,7 +144,7 @@ export function Spinner({ label = 'Loading…' }) {
 }
 
 export function Empty({ message = 'No records found.' }) {
-  return <div className="py-8 text-center text-sm text-gray-400">{message}</div>;
+  return <div className="flex min-h-[140px] flex-col items-center justify-center py-12 text-center text-sm text-gray-400">{message}</div>;
 }
 
 export function Field({ label, children, hint }) {
