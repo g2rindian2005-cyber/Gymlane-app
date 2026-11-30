@@ -2,7 +2,7 @@
 // today's attendance count.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Card, Empty, Field, Spinner, StatCard, formatDate, formatINR, inputCls } from '../../components/ui';
+import { Badge, Card, Donut, Empty, Field, PageHeader, Spinner, StatCard, formatDate, formatINR, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const statusTone = { ACTIVE: 'green', EXPIRED: 'red', CANCELLED: 'red', PENDING: 'amber' };
@@ -57,11 +57,23 @@ export default function Reports() {
   }, [month]);
 
   const profit = summary ? Number(summary.totalRevenue || 0) - Number(summary.totalExpenses || 0) : 0;
+  const activePct = subStats?.total ? Math.round(((subStats.byStatus?.ACTIVE || 0) / subStats.total) * 100) : 0;
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold">Reports</h1>
-      <p className="mt-1 text-sm text-gray-400">Monthly finance, membership and attendance overview.</p>
+    <div className="space-y-5">
+      <PageHeader title="Reports" subtitle="Monthly finance, membership and attendance overview." />
+      {/* Subtle header image — local asset only, purely decorative. */}
+      <div className="glass relative overflow-hidden">
+        <img src="/images/athlete-woman.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_25%] opacity-40" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/20" />
+        <div className="relative flex flex-wrap items-end justify-between gap-3 p-5">
+          <div>
+            <div className="text-lg font-extrabold tracking-tight">{monthLabel(month)}</div>
+            <p className="mt-0.5 text-sm text-gray-300">Revenue, expenses, memberships and check-ins for the selected month.</p>
+          </div>
+          <span className="rounded-full border border-neon/50 bg-black/50 px-3 py-1.5 text-xs font-semibold text-neon-soft backdrop-blur">Monthly report</span>
+        </div>
+      </div>
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
       <div className="mt-5 flex flex-wrap items-end gap-3">
@@ -82,15 +94,23 @@ export default function Reports() {
 
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             <Card>
-              <h2 className="text-base font-semibold">Memberships by status</h2>
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="text-base font-semibold">Memberships by status</h2>
+                <Donut value={activePct} size={92} stroke={10} centerTop={`${activePct}%`} centerBottom="Active" />
+              </div>
               {subStats && Object.keys(subStats.byStatus).length === 0 ? (
                 <Empty message="No subscriptions found." />
               ) : (
                 <ul className="mt-4 space-y-3">
                   {subStats && Object.entries(subStats.byStatus).map(([st, count]) => (
-                    <li key={st} className="flex items-center justify-between text-sm">
-                      <Badge tone={statusTone[st] || 'gray'}>{st}</Badge>
-                      <span className="font-medium">{count}</span>
+                    <li key={st} className="text-sm">
+                      <div className="flex items-center justify-between">
+                        <Badge tone={statusTone[st] || 'gray'}>{st}</Badge>
+                        <span className="font-medium">{count}</span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-800">
+                        <div className="h-full rounded-full bg-neon" style={{ width: `${subStats.total ? Math.round((count / subStats.total) * 100) : 0}%` }} />
+                      </div>
                     </li>
                   ))}
                   <li className="flex items-center justify-between border-t border-gray-800 pt-3 text-sm">

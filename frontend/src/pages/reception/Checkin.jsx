@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../api/client';
 import QrScanner from '../../components/QrScanner';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, formatDate, inputCls } from '../../components/ui';
 
 function timeOf(iso) {
   if (!iso) return '—';
@@ -43,17 +43,24 @@ export default function Checkin() {
     loadToday();
   }, [loadToday]);
 
-  async function handleScan(token) {
+  // modeOverride lets callers pass the mode explicitly. The manual buttons
+  // used to call setMode() then handleScan() in the same tick, but setMode
+  // is async, so handleScan read the STALE mode and posted to the wrong
+  // endpoint (e.g. manual "Check-in" while in check-out mode posted to
+  // /attendance/check-out). The camera path passes no override and uses the
+  // current mode state (the scanner remounts on every mode switch).
+  async function handleScan(token, modeOverride) {
+    const effectiveMode = modeOverride || mode;
     setError('');
     setResult(null);
     setBusy(true);
     try {
-      const endpoint = mode === 'check-in' ? '/attendance/check-in' : '/attendance/check-out';
+      const endpoint = effectiveMode === 'check-in' ? '/attendance/check-in' : '/attendance/check-out';
       const { data } = await api.post(endpoint, { token });
-      setResult({ ...data, mode });
+      setResult({ ...data, mode: effectiveMode });
       loadToday();
     } catch (err) {
-      setError(err.response?.data?.error || `Check-${mode === 'check-in' ? 'in' : 'out'} failed. Please try again.`);
+      setError(err.response?.data?.error || `Check-${effectiveMode === 'check-in' ? 'in' : 'out'} failed. Please try again.`);
     } finally {
       setBusy(false);
     }
@@ -75,12 +82,9 @@ export default function Checkin() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Check-in / Check-out</h1>
-      <p className="mt-1 text-sm text-gray-400">
-        Scan a member&apos;s QR code with the camera, or enter their token manually.
-      </p>
+      <PageHeader title="Check-in / Check-out" subtitle="Scan a member's QR code with the camera, or enter their token manually." />
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card>
           <div className="mb-4 flex gap-2">
             <Button
@@ -141,7 +145,7 @@ export default function Checkin() {
             <div className="mt-3 flex gap-2">
               <Button
                 disabled={busy || !manualToken.trim()}
-                onClick={async () => { setMode('check-in'); await handleScan(manualToken.trim()); setManualToken(''); }}
+                onClick={async () => { const t = manualToken.trim(); setManualToken(''); await handleScan(t, 'check-in'); }}
                 className="flex-1"
               >
                 ✓ Check-in
@@ -149,7 +153,7 @@ export default function Checkin() {
               <Button
                 variant="secondary"
                 disabled={busy || !manualToken.trim()}
-                onClick={async () => { setMode('check-out'); await handleScan(manualToken.trim()); setManualToken(''); }}
+                onClick={async () => { const t = manualToken.trim(); setManualToken(''); await handleScan(t, 'check-out'); }}
                 className="flex-1"
               >
                 Check-out

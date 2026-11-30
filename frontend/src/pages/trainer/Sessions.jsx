@@ -2,7 +2,7 @@
 // assigned members and their recent workout logs, honestly labelled as activity.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Card, Empty, Spinner, formatDate } from '../../components/ui';
+import { Card, Empty, PageHeader, Spinner, Table, formatDate } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -41,7 +41,7 @@ export default function TrainerSessions() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Sessions</h1>
+      <PageHeader title="Sessions" subtitle="Recent member activity — the latest workout logs from your assigned members." />
       <Card>
         <p className="text-sm text-gray-400">
           Note: the backend has no dedicated training-sessions endpoint, so there is no bookable session schedule yet.
@@ -52,24 +52,19 @@ export default function TrainerSessions() {
       <Card>
         <h2 className="text-lg font-semibold">Recent member activity</h2>
         {allLogs.length === 0 ? <Empty message="No workout logs from your members yet." /> : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-800 text-left text-gray-400"><th className="py-2">Date</th><th>Member</th><th>Exercise</th><th>Plan</th><th>Sets</th><th>Reps</th><th>Duration</th></tr></thead>
-              <tbody>
-                {allLogs.slice(0, 30).map((l) => (
-                  <tr key={l.id} className="border-b border-gray-800/60">
-                    <td className="py-2">{formatDate(l.createdAt || l.loggedAt)}</td>
-                    <td className="font-medium">{l.memberName}</td>
-                    <td>{l.exerciseName}</td>
-                    <td>{l.plan?.title || '—'}</td>
-                    <td>{l.setsDone ?? '—'}</td>
-                    <td>{l.repsDone ?? '—'}</td>
-                    <td>{l.durationSec != null ? `${l.durationSec}s` : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table headers={['Date', 'Member', 'Exercise', 'Plan', 'Sets', 'Reps', 'Duration']}>
+            {allLogs.slice(0, 30).map((l) => (
+              <tr key={l.id} className="border-b border-gray-800/60">
+                <td className="py-2 pr-3">{formatDate(l.createdAt || l.loggedAt)}</td>
+                <td className="py-2 pr-3 font-medium">{l.memberName}</td>
+                <td className="py-2 pr-3">{l.exerciseName}</td>
+                <td className="py-2 pr-3">{l.plan?.title || '—'}</td>
+                <td className="py-2 pr-3">{l.setsDone ?? '—'}</td>
+                <td className="py-2 pr-3">{l.repsDone ?? '—'}</td>
+                <td className="py-2">{l.durationSec != null ? `${l.durationSec}s` : '—'}</td>
+              </tr>
+            ))}
+          </Table>
         )}
       </Card>
 

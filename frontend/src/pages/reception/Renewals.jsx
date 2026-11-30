@@ -1,7 +1,7 @@
 // Receptionist renewals — subscriptions expiring within 30 days + Renew button.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Spinner, formatDate, formatINR } from '../../components/ui';
+import { Badge, Button, Card, Empty, PageHeader, Spinner, Table, formatDate, formatINR } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -33,7 +33,7 @@ export default function ReceptionRenewals() {
     setMsg('');
     try {
       const { data } = await api.post(`/subscriptions/${s.id}/renew`, {});
-      setMsg(`Renewed ✓ — new expiry ${formatDate(data.endDate || data.end_date)}`);
+      setMsg(`Renewed — new expiry ${formatDate(data.endDate || data.end_date)}`);
       await load();
     } catch (e) {
       setMsg(errMsg(e));
@@ -57,42 +57,31 @@ export default function ReceptionRenewals() {
 
   const Row = ({ s }) => (
     <tr className="border-b border-gray-800/60">
-      <td className="py-2 font-medium">{s.member?.user?.fullName || '—'}<div className="text-xs text-gray-500">{s.member?.user?.email || ''}</div></td>
-      <td>{s.plan?.name || '—'}<div className="text-xs text-gray-500">{formatINR(s.pricePaid ?? s.plan?.price)}</div></td>
-      <td>{formatDate(s.startDate)}</td>
-      <td>{formatDate(s.endDate)}</td>
-      <td><Badge tone={tone(daysLeft(s.endDate))}>{daysLeft(s.endDate) < 0 ? `Expired ${Math.abs(daysLeft(s.endDate))}d ago` : `${daysLeft(s.endDate)}d left`}</Badge></td>
-      <td className="text-right"><Button disabled={renewing === s.id} onClick={() => renew(s)}>{renewing === s.id ? 'Renewing…' : 'Renew'}</Button></td>
+      <td className="py-2 pr-3 font-medium">{s.member?.user?.fullName || '—'}<div className="text-xs text-gray-500">{s.member?.user?.email || ''}</div></td>
+      <td className="py-2 pr-3">{s.plan?.name || '—'}<div className="text-xs text-gray-500">{formatINR(s.pricePaid ?? s.plan?.price)}</div></td>
+      <td className="py-2 pr-3">{formatDate(s.startDate)}</td>
+      <td className="py-2 pr-3">{formatDate(s.endDate)}</td>
+      <td className="py-2 pr-3"><Badge tone={tone(daysLeft(s.endDate))}>{daysLeft(s.endDate) < 0 ? `Expired ${Math.abs(daysLeft(s.endDate))}d ago` : `${daysLeft(s.endDate)}d left`}</Badge></td>
+      <td className="py-2 text-right"><Button disabled={renewing === s.id} onClick={() => renew(s)}>{renewing === s.id ? 'Renewing…' : 'Renew'}</Button></td>
     </tr>
   );
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Renewals</h1>
-      <p className="text-sm text-gray-400">Active subscriptions expiring within 30 days, plus expired ones. Renew extends the subscription from its current end date (per the backend renew endpoint).</p>
+      <PageHeader title="Renewals" subtitle="Active subscriptions expiring within 30 days, plus expired ones. Renew extends the subscription from its current end date (per the backend renew endpoint)." />
       {msg && <p className="text-sm text-gray-300">{msg}</p>}
 
       <Card>
         <h2 className="text-lg font-semibold">Expiring within 30 days ({expiring.length})</h2>
         {expiring.length === 0 ? <Empty message="No subscriptions expire in the next 30 days." /> : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-800 text-left text-gray-400"><th className="py-2">Member</th><th>Plan</th><th>Start</th><th>Ends</th><th>Left</th><th /></tr></thead>
-              <tbody>{expiring.map((s) => <Row key={s.id} s={s} />)}</tbody>
-            </table>
-          </div>
+          <Table headers={['Member', 'Plan', 'Start', 'Ends', 'Left', '']}>{expiring.map((s) => <Row key={s.id} s={s} />)}</Table>
         )}
       </Card>
 
       <Card>
         <h2 className="text-lg font-semibold">Expired ({expired.length})</h2>
         {expired.length === 0 ? <Empty message="No expired subscriptions." /> : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-800 text-left text-gray-400"><th className="py-2">Member</th><th>Plan</th><th>Start</th><th>Ended</th><th>Status</th><th /></tr></thead>
-              <tbody>{expired.map((s) => <Row key={s.id} s={s} />)}</tbody>
-            </table>
-          </div>
+          <Table headers={['Member', 'Plan', 'Start', 'Ended', 'Status', '']}>{expired.map((s) => <Row key={s.id} s={s} />)}</Table>
         )}
       </Card>
     </div>

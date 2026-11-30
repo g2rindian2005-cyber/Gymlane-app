@@ -1,7 +1,7 @@
 // Admin Attendance — today's attendance table with date + member filters.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Empty, Field, PageHeader, Spinner, Table, formatDate, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const todayKey = () => new Date().toISOString().slice(0, 10);
@@ -52,11 +52,11 @@ export default function Attendance() {
   const isToday = date === todayKey();
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold">Attendance</h1>
-      <p className="mt-1 text-sm text-gray-400">
-        {isToday ? "Who has checked in today." : `Check-ins on ${formatDate(date)}.`} Members check in by scanning their QR code at reception.
-      </p>
+    <div className="space-y-5">
+      <PageHeader
+        title="Attendance"
+        subtitle={isToday ? 'Who has checked in today. Members check in by scanning their QR code at reception.' : `Check-ins on ${formatDate(date)}. Members check in by scanning their QR code at reception.`}
+      />
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
       <Card className="mt-5">
@@ -81,24 +81,17 @@ export default function Attendance() {
         {loading ? <Spinner label="Loading attendance…" /> : items.length === 0 ? (
           <Empty message={isToday ? 'Nobody has checked in yet today.' : 'No check-ins on this date.'} />
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-xs uppercase text-gray-400">
-                  <th className="py-2 pr-3">Member</th>
-                  <th className="py-2 pr-3">Membership ID</th>
-                  <th className="py-2 pr-3">Check-in</th>
-                  <th className="py-2 pr-3">Check-out</th>
-                  <th className="py-2 pr-3">Source</th>
-                  <th className="py-2 pr-3">Status</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table headers={['Member', 'Membership ID', 'Check-in', 'Check-out', 'Source', 'Status']}>
                 {items.map((a) => (
-                  <tr key={a.id} className="border-b border-gray-800/60 last:border-0">
+                  <tr key={a.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]">
                     <td className="py-2.5 pr-3">
-                      <div className="font-medium">{a.memberName || '—'}</div>
-                      <div className="text-xs text-gray-400">{a.memberEmail || ''}</div>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={a.memberName || '?'} />
+                        <div>
+                          <div className="font-medium">{a.memberName || '—'}</div>
+                          <div className="text-xs text-gray-400">{a.memberEmail || ''}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-2.5 pr-3 text-gray-300">{a.membershipId || '—'}</td>
                     <td className="py-2.5 pr-3 text-gray-300">{timeOf(a.checkInAt)}</td>
@@ -109,9 +102,7 @@ export default function Attendance() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </Table>
         )}
 
         <div className="mt-4 flex items-center justify-between text-sm">

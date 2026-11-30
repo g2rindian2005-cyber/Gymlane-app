@@ -1,7 +1,7 @@
 // Admin Trainers — table, add/edit/delete, assign members, view assigned members.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatINR, inputCls } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Empty, Field, PageHeader, Spinner, Table, formatINR, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 
@@ -13,7 +13,7 @@ const emptyForm = {
 function Modal({ title, onClose, children, wide }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className={`max-h-[90vh] w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} overflow-y-auto rounded-2xl border border-gray-800 bg-gray-900 p-6`} onClick={(e) => e.stopPropagation()}>
+      <div className={`max-h-[90vh] w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} overflow-y-auto rounded-2xl border border-white/10 bg-[#121212] shadow-[0_0_40px_rgba(0,0,0,0.6)] p-6`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white">✕</button>
@@ -195,11 +195,12 @@ export default function Trainers() {
   );
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Trainers</h1>
-        <Button onClick={openAdd}>+ Add Trainer</Button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Trainers"
+        subtitle="Coaches, their specializations, rates and assigned members."
+        actions={[<Button key="add" onClick={openAdd}>+ Add Trainer</Button>]}
+      />
       {notice && <div className="mt-4 rounded-lg border border-emerald-800 bg-emerald-950/60 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
@@ -208,25 +209,17 @@ export default function Trainers() {
         {loading ? <Spinner label="Loading trainers…" /> : items.length === 0 ? (
           <Empty message="No trainers found. Add the first trainer." />
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-xs uppercase text-gray-400">
-                  <th className="py-2 pr-3">Trainer</th>
-                  <th className="py-2 pr-3">Specialization</th>
-                  <th className="py-2 pr-3">Experience</th>
-                  <th className="py-2 pr-3">Rate</th>
-                  <th className="py-2 pr-3">Members</th>
-                  <th className="py-2 pr-3">Available</th>
-                  <th className="py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table headers={['Trainer', 'Specialization', 'Experience', 'Rate', 'Members', 'Available', 'Actions']}>
                 {items.map((t) => (
-                  <tr key={t.id} className="border-b border-gray-800/60 last:border-0">
+                  <tr key={t.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]">
                     <td className="py-2.5 pr-3">
-                      <div className="font-medium">{t.user?.fullName || '—'}</div>
-                      <div className="text-xs text-gray-400">{t.user?.email || ''}</div>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={t.user?.fullName || '?'} />
+                        <div>
+                          <div className="font-medium">{t.user?.fullName || '—'}</div>
+                          <div className="text-xs text-gray-400">{t.user?.email || ''}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-2.5 pr-3 text-gray-300">{t.specialization || '—'}</td>
                     <td className="py-2.5 pr-3 text-gray-300">{t.experienceYears != null ? `${t.experienceYears} yrs` : '—'}</td>
@@ -246,9 +239,7 @@ export default function Trainers() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </Table>
         )}
       </Card>
 
@@ -315,9 +306,12 @@ export default function Trainers() {
                 const m = row.member || row;
                 return (
                   <li key={m.id} className="flex items-center justify-between rounded-lg border border-gray-800 bg-gray-950 p-3 text-sm">
-                    <div>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={m.user?.fullName || '?'} size="h-8 w-8 text-xs" />
+                      <div>
                       <div className="font-medium">{m.user?.fullName || `Member #${m.id}`}</div>
                       <div className="text-xs text-gray-400">{m.membershipId || ''} · {m.user?.email || ''}</div>
+                      </div>
                     </div>
                     <Button variant="ghost" onClick={() => unassign(m.id)}>Unassign</Button>
                   </li>

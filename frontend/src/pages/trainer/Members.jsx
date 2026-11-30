@@ -1,7 +1,8 @@
 // Trainer members — assigned members table; click to view profile, progress, attendance.
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
-import { Badge, Card, Empty, Spinner, formatDate } from '../../components/ui';
+import { Avatar, Badge, Card, Empty, PageHeader, Spinner, Table, formatDate, inputCls } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -11,7 +12,10 @@ export default function TrainerMembers() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [members, setMembers] = useState([]);
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') || '');
+  // Layout search pill navigates here with ?q= — honour it.
+  useEffect(() => { const q = searchParams.get('q'); if (q != null) setSearch(q); }, [searchParams]);
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -54,34 +58,27 @@ export default function TrainerMembers() {
   const filtered = members.filter((m) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
-    return (m.user?.fullName || '').toLowerCase().includes(q) || (m.membershipId || '').toLowerCase().includes(q) || (m.user?.email || '').toLowerCase().includes(q);
+    return (m.user?.fullName || '').toLowerCase().includes(q) || (m.membershipId || '').toLowerCase().includes(q) || (m.user?.email || '').toLowerCase().includes(q) || (m.user?.phone || '').toLowerCase().includes(q);
   });
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">My Members ({members.length})</h1>
-      <p className="text-sm text-gray-400">Members assigned to you by admin / reception. Attendance records are only visible to admin and reception — progress and workout logs are shown here.</p>
+      <PageHeader title={`My Members (${members.length})`} subtitle="Members assigned to you by admin / reception. Attendance records are only visible to admin and reception — progress and workout logs are shown here." />
 
       <Card>
-        <input className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:border-neon focus:outline-none"
-          value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, membership ID or email…" />
+        <input className={inputCls} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, membership ID, email or phone…" />
         {filtered.length === 0 ? <Empty message={members.length === 0 ? 'No members assigned yet.' : 'No members match your search.'} /> : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-800 text-left text-gray-400"><th className="py-2">Member</th><th>Membership ID</th><th>Status</th><th>Goal</th><th>Since</th></tr></thead>
-              <tbody>
-                {filtered.map((m) => (
-                  <tr key={m.id} onClick={() => openMember(m)} className={`cursor-pointer border-b border-gray-800/60 hover:bg-gray-800/40 ${selected?.id === m.id ? 'bg-gray-800/60' : ''}`}>
-                    <td className="py-2 font-medium">{m.user?.fullName || '—'}<div className="text-xs text-gray-500">{m.user?.email || ''}</div></td>
-                    <td className="font-mono text-xs">{m.membershipId}</td>
-                    <td><Badge tone={tone(m.status)}>{m.status || '—'}</Badge></td>
-                    <td className="text-gray-400">{m.fitnessGoal || '—'}</td>
-                    <td>{formatDate(m.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table headers={['Member', 'Membership ID', 'Status', 'Goal', 'Since']}>
+            {filtered.map((m) => (
+              <tr key={m.id} onClick={() => openMember(m)} className={`cursor-pointer border-b border-gray-800/60 hover:bg-white/[0.03] ${selected?.id === m.id ? 'bg-gray-800/60' : ''}`}>
+                <td className="py-2.5 pr-3"><div className="flex items-center gap-3"><Avatar name={m.user?.fullName || '?'} /><div><div className="font-medium">{m.user?.fullName || '—'}</div><div className="text-xs text-gray-500">{m.user?.email || ''}</div></div></div></td>
+                <td className="py-2.5 pr-3 font-mono text-xs">{m.membershipId}</td>
+                <td className="py-2.5 pr-3"><Badge tone={tone(m.status)}>{m.status || '—'}</Badge></td>
+                <td className="py-2.5 pr-3 text-gray-400">{m.fitnessGoal || '—'}</td>
+                <td className="py-2.5">{formatDate(m.createdAt)}</td>
+              </tr>
+            ))}
+          </Table>
         )}
       </Card>
 
@@ -93,7 +90,7 @@ export default function TrainerMembers() {
               <p className="text-sm text-gray-400">{selected.membershipId} · {selected.user?.email} · {selected.user?.phone || 'No phone'} · {selected.gender || ''} · DOB {selected.dateOfBirth ? formatDate(selected.dateOfBirth) : '—'}</p>
               <p className="mt-1 text-sm text-gray-400">Goal: {selected.fitnessGoal || '—'} · Height {selected.heightCm ?? '—'} cm · Weight {selected.weightKg ?? '—'} kg</p>
             </div>
-            <button onClick={() => { setSelected(null); setDetail(null); }} className="text-sm text-gray-400 hover:text-white">Close ✕</button>
+            <button onClick={() => { setSelected(null); setDetail(null); }} className="text-sm text-gray-400 hover:text-white">Close</button>
           </div>
           {detailLoading ? <Spinner label="Loading member detail…" /> : detailError ? <p className="mt-3 text-sm text-red-400">{detailError}</p> : detail && (
             <div className="mt-4 grid gap-4 md:grid-cols-2">

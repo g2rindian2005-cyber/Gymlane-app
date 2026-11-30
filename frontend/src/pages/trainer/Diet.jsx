@@ -1,7 +1,7 @@
 // Trainer diet plans — create a diet plan for a member + my plans list.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, formatDate, inputCls } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -52,7 +52,7 @@ export default function TrainerDiet() {
         notes: form.notes || undefined,
         meals: clean,
       });
-      setMsg('Diet plan created ✓');
+      setMsg('Diet plan created.');
       setForm({ memberId: '', title: '', goal: '', dailyCalories: '', notes: '' });
       setMeals([{ mealType: 'BREAKFAST', name: '', items: '', calories: '' }]);
       await load();
@@ -78,7 +78,7 @@ export default function TrainerDiet() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Diet Plans</h1>
+      <PageHeader title="Diet Plans" subtitle="Create a diet plan for a member — meals, calories and goals in one place." />
 
       <Card>
         <h2 className="text-lg font-semibold">Create diet plan</h2>
@@ -106,7 +106,7 @@ export default function TrainerDiet() {
                   <input className={inputCls} value={m.name} onChange={(e) => setMeal(i, 'name', e.target.value)} placeholder="Meal name" />
                   <input className={`${inputCls} col-span-2 sm:col-span-1`} value={m.items} onChange={(e) => setMeal(i, 'items', e.target.value)} placeholder="Items (comma separated)" />
                   <input type="number" min="0" className={inputCls} value={m.calories} onChange={(e) => setMeal(i, 'calories', e.target.value)} placeholder="Kcal" />
-                  <Button variant="ghost" onClick={() => setMeals((xs) => xs.filter((_, j) => j !== i))} disabled={meals.length === 1}>✕</Button>
+                  <Button variant="ghost" onClick={() => setMeals((xs) => xs.filter((_, j) => j !== i))} disabled={meals.length === 1}>Remove</Button>
                 </div>
               ))}
             </div>
@@ -122,7 +122,7 @@ export default function TrainerDiet() {
         {plans.length === 0 ? <Empty message="No diet plans yet." /> : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {plans.map((p) => (
-              <div key={p.id} className="rounded-xl border border-gray-800 bg-gray-950 p-4">
+              <div key={p.id} className="glass glass-hover p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-semibold">{p.title}</div>
                   {p.isActive === false && <Badge tone="gray">Inactive</Badge>}

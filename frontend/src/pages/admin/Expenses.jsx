@@ -1,7 +1,7 @@
 // Admin Expenses — table + add/edit/delete, monthly finance summary cards.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, StatCard, formatDate, formatINR, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, StatCard, Table, formatDate, formatINR, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const CATEGORIES = ['RENT', 'SALARY', 'EQUIPMENT', 'UTILITIES', 'OTHER'];
@@ -16,7 +16,7 @@ const emptyForm = { category: 'OTHER', description: '', amount: '', spentOn: '' 
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-800 bg-gray-900 p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#121212] shadow-[0_0_40px_rgba(0,0,0,0.6)] p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white">✕</button>
@@ -152,11 +152,12 @@ export default function Expenses() {
   );
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Expenses</h1>
-        <Button onClick={openAdd}>+ Add Expense</Button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Expenses"
+        subtitle="Track gym spending by category and see the monthly revenue / profit picture."
+        actions={[<Button key="add" onClick={openAdd}>+ Add Expense</Button>]}
+      />
       {notice && <div className="mt-4 rounded-lg border border-emerald-800 bg-emerald-950/60 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
@@ -188,23 +189,12 @@ export default function Expenses() {
         {loading ? <Spinner label="Loading expenses…" /> : items.length === 0 ? (
           <Empty message="No expenses found for this filter." />
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-xs uppercase text-gray-400">
-                  <th className="py-2 pr-3">Category</th>
-                  <th className="py-2 pr-3">Description</th>
-                  <th className="py-2 pr-3">Amount</th>
-                  <th className="py-2 pr-3">Date</th>
-                  <th className="py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table headers={['Category', 'Description', 'Amount', 'Date', 'Actions']}>
                 {items.map((x) => (
-                  <tr key={x.id} className="border-b border-gray-800/60 last:border-0">
+                  <tr key={x.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]">
                     <td className="py-2.5 pr-3"><Badge tone={categoryTone[x.category] || 'gray'}>{x.category}</Badge></td>
                     <td className="py-2.5 pr-3 text-gray-300">{x.description || '—'}</td>
-                    <td className="py-2.5 pr-3 font-medium">{formatINR(x.amount)}</td>
+                    <td className="py-2.5 pr-3 font-medium text-red-300">{formatINR(x.amount)}</td>
                     <td className="py-2.5 pr-3 text-gray-300">{formatDate(x.spentOn)}</td>
                     <td className="py-2.5 text-right">
                       <div className="flex justify-end gap-2">
@@ -214,9 +204,7 @@ export default function Expenses() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </Table>
         )}
 
         <div className="mt-4 flex items-center justify-between text-sm">

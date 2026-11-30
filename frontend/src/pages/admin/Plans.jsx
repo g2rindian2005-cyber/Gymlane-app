@@ -1,7 +1,7 @@
 // Admin Plans — membership plan cards with add/edit/delete.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatINR, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, formatINR, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const PLAN_TYPES = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY', 'PERSONAL_TRAINING'];
@@ -11,7 +11,7 @@ const emptyForm = { name: '', type: 'MONTHLY', durationDays: 30, price: '', disc
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-800 bg-gray-900 p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#121212] shadow-[0_0_40px_rgba(0,0,0,0.6)] p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white">✕</button>
@@ -131,11 +131,12 @@ export default function Plans() {
   );
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Membership Plans</h1>
-        <Button onClick={openAdd}>+ Add Plan</Button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Membership Plans"
+        subtitle="Pricing plans members can subscribe to — duration, price and included features."
+        actions={[<Button key="add" onClick={openAdd}>+ Add Plan</Button>]}
+      />
       {notice && <div className="mt-4 rounded-lg border border-emerald-800 bg-emerald-950/60 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
@@ -144,7 +145,7 @@ export default function Plans() {
       ) : (
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((p) => (
-            <Card key={p.id} className="flex flex-col">
+            <Card key={p.id} className="glass-hover flex flex-col">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold">{p.name}</h2>

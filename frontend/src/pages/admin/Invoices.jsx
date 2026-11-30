@@ -1,7 +1,7 @@
 // Admin Invoices — table, PDF download (blob -> object URL), void.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Spinner, formatDate, formatINR } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Empty, PageHeader, Spinner, Table, formatDate, formatINR } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const statusTone = { ISSUED: 'blue', PAID: 'green', VOID: 'gray' };
@@ -81,9 +81,8 @@ export default function Invoices() {
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold">Invoices</h1>
-      <p className="mt-1 text-sm text-gray-400">Invoices are generated automatically when a payment is recorded.</p>
+    <div className="space-y-5">
+      <PageHeader title="Invoices" subtitle="Invoices are generated automatically when a payment is recorded. Download the PDF or void an invoice." />
       {notice && <div className="mt-4 rounded-lg border border-emerald-800 bg-emerald-950/60 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
@@ -92,27 +91,18 @@ export default function Invoices() {
         {loading ? <Spinner label="Loading invoices…" /> : items.length === 0 ? (
           <Empty message="No invoices yet. Invoices appear here once a payment is recorded." />
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-xs uppercase text-gray-400">
-                  <th className="py-2 pr-3">Invoice No.</th>
-                  <th className="py-2 pr-3">Member</th>
-                  <th className="py-2 pr-3">Amount</th>
-                  <th className="py-2 pr-3">Tax</th>
-                  <th className="py-2 pr-3">Total</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Issued</th>
-                  <th className="py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table headers={['Invoice No.', 'Member', 'Amount', 'Tax', 'Total', 'Status', 'Issued', 'Actions']}>
                 {items.map((inv) => (
-                  <tr key={inv.id} className="border-b border-gray-800/60 last:border-0">
-                    <td className="py-2.5 pr-3 font-medium">{inv.invoiceNo}</td>
+                  <tr key={inv.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]">
+                    <td className="py-2.5 pr-3 font-medium text-neon-soft">{inv.invoiceNo}</td>
                     <td className="py-2.5 pr-3">
-                      <div>{inv.member?.user?.fullName || `Member #${inv.memberId}`}</div>
-                      <div className="text-xs text-gray-400">{inv.member?.membershipId || ''}</div>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={inv.member?.user?.fullName || '?'} />
+                        <div>
+                          <div>{inv.member?.user?.fullName || `Member #${inv.memberId}`}</div>
+                          <div className="text-xs text-gray-400">{inv.member?.membershipId || ''}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-2.5 pr-3 text-gray-300">{formatINR(inv.amount)}</td>
                     <td className="py-2.5 pr-3 text-gray-300">{formatINR(inv.taxAmount)}</td>
@@ -131,9 +121,7 @@ export default function Invoices() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </Table>
         )}
 
         <div className="mt-4 flex items-center justify-between text-sm">
@@ -145,7 +133,7 @@ export default function Invoices() {
 
       {voidTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setVoidTarget(null)}>
-          <div className="w-full max-w-md rounded-2xl border border-gray-800 bg-gray-900 p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121212] shadow-[0_0_40px_rgba(0,0,0,0.6)] p-6" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-lg font-semibold">Void invoice?</h2>
             <p className="mt-3 text-sm text-gray-300">Void invoice <b>{voidTarget.invoiceNo}</b> ({formatINR(voidTarget.totalAmount)})? This marks it VOID and cannot be undone.</p>
             <div className="mt-5 flex justify-end gap-2">

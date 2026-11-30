@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { Card, Spinner, formatINR } from '../../components/ui';
+import { Avatar, Badge, Card, PageHeader, Spinner, formatINR } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 
@@ -58,8 +58,16 @@ export default function TrainerProfile() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">My Profile</h1>
+      <PageHeader title="My Profile" subtitle="Your trainer profile — specialization, experience and certifications." />
       <Card>
+        <div className="mb-5 flex items-center gap-4">
+          <Avatar name={profile?.user?.fullName || user?.fullName || '?'} size="h-16 w-16 text-xl" />
+          <div>
+            <div className="text-lg font-bold">{profile?.user?.fullName || user?.fullName || '—'}</div>
+            <div className="text-sm text-gray-400">{profile?.user?.email || user?.email || '—'}</div>
+            <div className="mt-1"><Badge tone={profile?.isAvailable === false ? 'gray' : 'green'}>{profile?.isAvailable === false ? 'Not available' : 'Available'}</Badge></div>
+          </div>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label}>

@@ -2,7 +2,7 @@
 // deactivate / reactivate.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Empty, Field, PageHeader, Spinner, Table, formatDate, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const ROLES = ['ADMIN', 'TRAINER', 'RECEPTIONIST'];
@@ -11,7 +11,7 @@ const roleTone = { ADMIN: 'orange', TRAINER: 'blue', RECEPTIONIST: 'amber', MEMB
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-800 bg-gray-900 p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#121212] shadow-[0_0_40px_rgba(0,0,0,0.6)] p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white">✕</button>
@@ -98,12 +98,12 @@ export default function Users() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Users</h1>
-        <Button onClick={() => setShowCreate(true)}>+ Create Staff User</Button>
-      </div>
-      <p className="mt-1 text-sm text-gray-400">Staff accounts only (Admin / Trainer / Receptionist). Members register via the sign-up page.</p>
+    <div className="space-y-5">
+      <PageHeader
+        title="Users"
+        subtitle="Staff accounts only (Admin / Trainer / Receptionist). Members register via the sign-up page."
+        actions={[<Button key="create" onClick={() => setShowCreate(true)}>+ Create Staff User</Button>]}
+      />
       {notice && <div className="mt-4 rounded-lg border border-emerald-800 bg-emerald-950/60 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
@@ -121,27 +121,19 @@ export default function Users() {
         {loading ? <Spinner label="Loading users…" /> : items.length === 0 ? (
           <Empty message="No users found for this filter." />
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-xs uppercase text-gray-400">
-                  <th className="py-2 pr-3">User</th>
-                  <th className="py-2 pr-3">Role</th>
-                  <th className="py-2 pr-3">Phone</th>
-                  <th className="py-2 pr-3">Last login</th>
-                  <th className="py-2 pr-3">Created</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table headers={['User', 'Role', 'Phone', 'Last login', 'Created', 'Status', 'Actions']}>
                 {items.map((u) => {
                   const roleName = typeof u.role === 'string' ? u.role : u.role?.name;
                   return (
-                    <tr key={u.id} className="border-b border-gray-800/60 last:border-0">
+                    <tr key={u.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]">
                       <td className="py-2.5 pr-3">
-                        <div className="font-medium">{u.fullName}</div>
-                        <div className="text-xs text-gray-400">{u.email}</div>
+                        <div className="flex items-center gap-3">
+                          <Avatar name={u.fullName || '?'} />
+                          <div>
+                            <div className="font-medium">{u.fullName}</div>
+                            <div className="text-xs text-gray-400">{u.email}</div>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-2.5 pr-3"><Badge tone={roleTone[roleName] || 'gray'}>{roleName || '—'}</Badge></td>
                       <td className="py-2.5 pr-3 text-gray-300">{u.phone || '—'}</td>
@@ -158,9 +150,7 @@ export default function Users() {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </Table>
         )}
 
         <div className="mt-4 flex items-center justify-between text-sm">

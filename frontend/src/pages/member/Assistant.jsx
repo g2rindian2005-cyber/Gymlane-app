@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { Button, Card, inputCls } from '../../components/ui';
+import { Button, Card, PageHeader, inputCls } from '../../components/ui';
 
 const DISCLAIMER =
   'General wellness information only — not medical advice. Consult a doctor or certified trainer for personal guidance.';
@@ -207,20 +207,29 @@ export default function Assistant() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-bold">AI Fitness Assistant</h1>
-      <p className="mt-1 text-sm text-gray-400">
-        A local fitness helper — answers come from a built-in knowledge base, no data leaves the app.
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader
+        title="AI Fitness Assistant"
+        subtitle="A local fitness helper — answers come from a built-in knowledge base, no data leaves the app."
+      />
+      <p className="-mt-3 text-sm text-gray-400">
         {progressLoading
-          ? ' Loading your progress…'
+          ? 'Loading your progress…'
           : progressError
-            ? ' (Could not load your progress — progress answers will be general.)'
+            ? 'Could not load your progress — progress answers will be general.'
             : progress?.latest
-              ? ` Your latest BMI: ${progress.latest.bmi ?? '—'} (${progress.bmiCategory ?? '—'}).`
-              : ' No progress entries yet — log one to get personalised answers.'}
+              ? <>Your latest BMI: <b className="text-neon-soft">{progress.latest.bmi ?? '—'}</b> ({progress.bmiCategory ?? '—'}).</>
+              : 'No progress entries yet — log one to get personalised answers.'}
       </p>
 
-      <Card className="mt-4 flex h-[62vh] flex-col p-0">
+      <Card className="flex h-[62vh] flex-col overflow-hidden p-0">
+        <div className="flex items-center gap-3 border-b border-gray-800 px-4 py-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neon text-base font-black text-black shadow-[0_0_16px_rgba(57,255,20,0.35)]">G</span>
+          <div>
+            <div className="text-sm font-semibold">GymLane Assistant</div>
+            <div className="text-xs text-emerald-400">Online · replies instantly</div>
+          </div>
+        </div>
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {messages.map((msg, i) => (
             <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>

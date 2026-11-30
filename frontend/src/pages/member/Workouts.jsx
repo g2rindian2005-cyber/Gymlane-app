@@ -1,7 +1,7 @@
-// Member workouts — browse plans, log a workout, view my logs.
+// Member workouts — browse plans, log a workout, view my logs — FitManager Pro style.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, Table, formatDate, inputCls } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -56,11 +56,11 @@ export default function MemberWorkouts() {
   if (error) return <Card><p className="text-sm text-red-400">{error}</p></Card>;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">My Workouts</h1>
+    <div className="space-y-5">
+      <PageHeader title="My Workouts" subtitle={`${plans.length} plan${plans.length === 1 ? '' : 's'} available · ${logs.length} workout${logs.length === 1 ? '' : 's'} logged`} />
 
       <Card>
-        <h2 className="text-lg font-semibold">Log a workout</h2>
+        <h2 className="text-base font-bold">Log a workout</h2>
         <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Workout plan">
             <select className={inputCls} value={form.planId} onChange={(e) => setForm({ ...form, planId: e.target.value })}>
@@ -84,22 +84,22 @@ export default function MemberWorkouts() {
       </Card>
 
       <Card>
-        <h2 className="text-lg font-semibold">Workout plans</h2>
+        <h2 className="text-base font-bold">Workout plans</h2>
         {plans.length === 0 ? <Empty message="No workout plans available yet. Ask your trainer." /> : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {plans.map((p) => (
-              <div key={p.id} className="rounded-xl border border-gray-800 bg-gray-950 p-4">
+              <div key={p.id} className="glass glass-hover rounded-xl p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-semibold">{p.title}</div>
                   {p.level && <Badge tone="blue">{p.level}</Badge>}
                 </div>
-                {p.goal && <p className="mt-1 text-xs text-gray-400">Goal: {p.goal}</p>}
+                {p.goal && <p className="mt-1 text-xs text-neon-soft">Goal: {p.goal}</p>}
                 {p.description && <p className="mt-1 text-sm text-gray-400">{p.description}</p>}
                 <p className="mt-1 text-xs text-gray-500">By {p.trainer?.user?.fullName || 'Trainer'} · {p.durationWeeks ? `${p.durationWeeks} weeks` : ''}</p>
                 {(p.exercises || []).length > 0 && (
                   <ul className="mt-2 space-y-1 text-sm text-gray-300">
                     {p.exercises.map((ex) => (
-                      <li key={ex.id || ex.name}>• {ex.name} — {ex.sets ?? '—'} sets × {ex.reps ?? '—'} reps{ex.durationSec ? ` · ${ex.durationSec}s` : ''}</li>
+                      <li key={ex.id || ex.name}><span className="text-neon-soft">•</span> {ex.name} — {ex.sets ?? '—'} sets × {ex.reps ?? '—'} reps{ex.durationSec ? ` · ${ex.durationSec}s` : ''}</li>
                     ))}
                   </ul>
                 )}
@@ -110,25 +110,20 @@ export default function MemberWorkouts() {
       </Card>
 
       <Card>
-        <h2 className="text-lg font-semibold">My workout logs</h2>
+        <h2 className="text-base font-bold">My workout logs</h2>
         {logs.length === 0 ? <Empty message="No workouts logged yet." /> : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-800 text-left text-gray-400"><th className="py-2">Date</th><th>Exercise</th><th>Plan</th><th>Sets</th><th>Reps</th><th>Duration</th></tr></thead>
-              <tbody>
-                {logs.map((l) => (
-                  <tr key={l.id} className="border-b border-gray-800/60">
-                    <td className="py-2">{formatDate(l.createdAt || l.loggedAt)}</td>
-                    <td>{l.exerciseName}</td>
-                    <td>{l.plan?.title || '—'}</td>
-                    <td>{l.setsDone ?? '—'}</td>
-                    <td>{l.repsDone ?? '—'}</td>
-                    <td>{l.durationSec != null ? `${l.durationSec}s` : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table headers={['Date', 'Exercise', 'Plan', 'Sets', 'Reps', 'Duration']}>
+            {logs.map((l) => (
+              <tr key={l.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]">
+                <td className="py-2.5 pr-3">{formatDate(l.createdAt || l.loggedAt)}</td>
+                <td className="py-2.5 pr-3 font-medium">{l.exerciseName}</td>
+                <td className="py-2.5 pr-3 text-gray-300">{l.plan?.title || '—'}</td>
+                <td className="py-2.5 pr-3">{l.setsDone ?? '—'}</td>
+                <td className="py-2.5 pr-3">{l.repsDone ?? '—'}</td>
+                <td className="py-2.5">{l.durationSec != null ? `${l.durationSec}s` : '—'}</td>
+              </tr>
+            ))}
+          </Table>
         )}
       </Card>
     </div>

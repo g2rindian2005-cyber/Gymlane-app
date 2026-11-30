@@ -1,7 +1,7 @@
 // Admin Subscriptions — table with renew/cancel, create-subscription form.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, formatINR, inputCls } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Empty, Field, PageHeader, Spinner, Table, formatDate, formatINR, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const statusTone = { ACTIVE: 'green', EXPIRED: 'red', CANCELLED: 'red', PENDING: 'amber' };
@@ -10,7 +10,7 @@ const STATUS_OPTIONS = ['', 'ACTIVE', 'EXPIRED', 'CANCELLED', 'PENDING'];
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-800 bg-gray-900 p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#121212] shadow-[0_0_40px_rgba(0,0,0,0.6)] p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white">✕</button>
@@ -118,11 +118,12 @@ export default function Subscriptions() {
   const daysLeft = (s) => Math.ceil((new Date(s.endDate) - new Date()) / (1000 * 60 * 60 * 24));
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Subscriptions</h1>
-        <Button onClick={openCreate}>+ New Subscription</Button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Subscriptions"
+        subtitle="Active, expired and cancelled memberships — renew or cancel from here."
+        actions={[<Button key="new" onClick={openCreate}>+ New Subscription</Button>]}
+      />
       {notice && <div className="mt-4 rounded-lg border border-emerald-800 bg-emerald-950/60 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
@@ -138,27 +139,19 @@ export default function Subscriptions() {
         {loading ? <Spinner label="Loading subscriptions…" /> : items.length === 0 ? (
           <Empty message="No subscriptions found for this filter." />
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-xs uppercase text-gray-400">
-                  <th className="py-2 pr-3">Member</th>
-                  <th className="py-2 pr-3">Plan</th>
-                  <th className="py-2 pr-3">Start</th>
-                  <th className="py-2 pr-3">End</th>
-                  <th className="py-2 pr-3">Paid</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table headers={['Member', 'Plan', 'Start', 'End', 'Paid', 'Status', 'Actions']}>
                 {items.map((s) => {
                   const left = daysLeft(s);
                   return (
-                    <tr key={s.id} className="border-b border-gray-800/60 last:border-0">
+                    <tr key={s.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]">
                       <td className="py-2.5 pr-3">
-                        <div className="font-medium">{s.member?.user?.fullName || `Member #${s.memberId}`}</div>
-                        <div className="text-xs text-gray-400">{s.member?.membershipId || ''}</div>
+                        <div className="flex items-center gap-3">
+                          <Avatar name={s.member?.user?.fullName || '?'} />
+                          <div>
+                            <div className="font-medium">{s.member?.user?.fullName || `Member #${s.memberId}`}</div>
+                            <div className="text-xs text-gray-400">{s.member?.membershipId || ''}</div>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-2.5 pr-3 text-gray-300">{s.plan?.name || `Plan #${s.planId}`}</td>
                       <td className="py-2.5 pr-3 text-gray-300">{formatDate(s.startDate)}</td>
@@ -179,9 +172,7 @@ export default function Subscriptions() {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </Table>
         )}
 
         <div className="mt-4 flex items-center justify-between text-sm">

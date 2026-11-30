@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, formatDate, inputCls } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -55,7 +55,7 @@ export default function TrainerWorkouts() {
         durationWeeks: form.durationWeeks ? Number(form.durationWeeks) : undefined,
         exercises: clean,
       });
-      setMsg('Workout plan created ✓ — it is now visible to members.');
+      setMsg('Workout plan created — it is now visible to members.');
       setForm({ title: '', description: '', level: 'BEGINNER', goal: '', durationWeeks: '' });
       setExercises([{ name: '', sets: '', reps: '', durationSec: '' }]);
       await load();
@@ -81,8 +81,7 @@ export default function TrainerWorkouts() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Workout Plans</h1>
-      <p className="text-sm text-gray-400">Plans you create are visible to all members — assignment is implicit.</p>
+      <PageHeader title="Workout Plans" subtitle="Plans you create are visible to all members — assignment is implicit." />
 
       <Card>
         <h2 className="text-lg font-semibold">Create workout plan</h2>
@@ -108,7 +107,7 @@ export default function TrainerWorkouts() {
                   <input type="number" min="0" className={inputCls} value={ex.reps} onChange={(e) => setEx(i, 'reps', e.target.value)} placeholder="Reps" />
                   <div className="flex gap-2">
                     <input type="number" min="0" className={inputCls} value={ex.durationSec} onChange={(e) => setEx(i, 'durationSec', e.target.value)} placeholder="Secs" />
-                    <Button variant="ghost" onClick={() => setExercises((xs) => xs.filter((_, j) => j !== i))} disabled={exercises.length === 1}>✕</Button>
+                    <Button variant="ghost" onClick={() => setExercises((xs) => xs.filter((_, j) => j !== i))} disabled={exercises.length === 1}>Remove</Button>
                   </div>
                 </div>
               ))}
@@ -125,7 +124,7 @@ export default function TrainerWorkouts() {
         {myPlans.length === 0 ? <Empty message="You have not created any workout plans yet." /> : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {myPlans.map((p) => (
-              <div key={p.id} className="rounded-xl border border-gray-800 bg-gray-950 p-4">
+              <div key={p.id} className="glass glass-hover p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-semibold">{p.title}</div>
                   <div className="flex gap-2">{p.level && <Badge tone="blue">{p.level}</Badge>}{p.isActive === false && <Badge tone="gray">Inactive</Badge>}</div>

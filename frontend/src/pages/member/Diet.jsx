@@ -1,7 +1,7 @@
-// Member diet plans — meals grouped by type.
+// Member diet plans — meals grouped by type — FitManager Pro style.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Card, Empty, Spinner, formatDate } from '../../components/ui';
+import { Badge, Card, Empty, PageHeader, Spinner, formatDate } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -42,8 +42,8 @@ export default function MemberDiet() {
   if (error) return <Card><p className="text-sm text-red-400">{error}</p></Card>;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">My Diet Plans</h1>
+    <div className="space-y-5">
+      <PageHeader title="My Diet Plans" subtitle={plans.length ? `${plans.length} plan${plans.length === 1 ? '' : 's'} assigned to you` : 'Your assigned meal plans'} />
       {plans.length === 0 ? (
         <Card><Empty message="No diet plan assigned yet. Ask your trainer for one." /></Card>
       ) : (
@@ -56,8 +56,8 @@ export default function MemberDiet() {
             <Card key={p.id}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-semibold">{p.title}</h2>
-                  <p className="text-sm text-gray-400">{p.goal ? `Goal: ${p.goal} · ` : ''}Created {formatDate(p.createdAt)}</p>
+                  <h2 className="text-base font-bold">{p.title}</h2>
+                  <p className="mt-0.5 text-sm text-gray-400">{p.goal ? `Goal: ${p.goal} · ` : ''}Created {formatDate(p.createdAt)}</p>
                 </div>
                 <div className="flex gap-2">
                   {p.isActive === false && <Badge tone="gray">Inactive</Badge>}
@@ -71,7 +71,7 @@ export default function MemberDiet() {
                     const group = meals.filter((m) => m.mealType === type);
                     if (!group.length) return null;
                     return (
-                      <div key={type} className="rounded-xl border border-gray-800 bg-gray-950 p-4">
+                      <div key={type} className="glass glass-hover rounded-xl p-4">
                         <div className="text-xs font-semibold uppercase tracking-wide text-neon-soft">{type}</div>
                         <ul className="mt-2 space-y-2 text-sm">
                           {group.map((m) => (

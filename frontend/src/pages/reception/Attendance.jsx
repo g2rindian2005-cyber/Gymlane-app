@@ -1,7 +1,7 @@
 // Receptionist attendance — full table with date + member filters.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+import { Card, Empty, Field, PageHeader, Spinner, Table, formatDate, inputCls } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -43,7 +43,7 @@ export default function ReceptionAttendance() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Attendance</h1>
+      <PageHeader title="Attendance" subtitle="Full attendance history — filter by date or member." />
       <Card>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Date">
@@ -60,23 +60,18 @@ export default function ReceptionAttendance() {
           Showing {filtered.length} of {rows.length} records (latest 100 fetched).
         </p>
         {filtered.length === 0 ? <Empty message="No attendance records match these filters." /> : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-800 text-left text-gray-400"><th className="py-2">Date</th><th>Member</th><th>Membership ID</th><th>Check-in</th><th>Check-out</th><th>Source</th></tr></thead>
-              <tbody>
-                {filtered.map((a) => (
-                  <tr key={a.id} className="border-b border-gray-800/60">
-                    <td className="py-2">{formatDate(a.checkInAt)}</td>
-                    <td className="font-medium">{a.memberName || '—'}</td>
-                    <td className="font-mono text-xs">{a.membershipId || '—'}</td>
-                    <td>{fmtTime(a.checkInAt)}</td>
-                    <td>{a.checkOutAt ? fmtTime(a.checkOutAt) : <span className="text-emerald-400">Still in</span>}</td>
-                    <td>{a.source || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table headers={['Date', 'Member', 'Membership ID', 'Check-in', 'Check-out', 'Source']}>
+            {filtered.map((a) => (
+              <tr key={a.id} className="border-b border-gray-800/60">
+                <td className="py-2 pr-3">{formatDate(a.checkInAt)}</td>
+                <td className="py-2 pr-3 font-medium">{a.memberName || '—'}</td>
+                <td className="py-2 pr-3 font-mono text-xs">{a.membershipId || '—'}</td>
+                <td className="py-2 pr-3">{fmtTime(a.checkInAt)}</td>
+                <td className="py-2 pr-3">{a.checkOutAt ? fmtTime(a.checkOutAt) : <span className="text-emerald-400">Still in</span>}</td>
+                <td className="py-2">{a.source || '—'}</td>
+              </tr>
+            ))}
+          </Table>
         )}
       </Card>
     </div>

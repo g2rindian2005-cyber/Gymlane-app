@@ -1,8 +1,9 @@
 // Admin Members — searchable/filterable table, add/edit/delete, detail drawer
 // with the member's subscriptions and payments.
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, formatINR, inputCls } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Empty, Field, PageHeader, Spinner, Table, formatDate, formatINR, inputCls } from '../../components/ui';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
 const statusTone = { ACTIVE: 'green', EXPIRED: 'red', INACTIVE: 'gray', SUSPENDED: 'amber' };
@@ -16,7 +17,7 @@ const emptyForm = {
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-800 bg-gray-900 p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#121212] shadow-[0_0_40px_rgba(0,0,0,0.6)] p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white">✕</button>
@@ -34,6 +35,9 @@ export default function Members() {
   const [pages, setPages] = useState(1);
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const qParam = searchParams.get('q') || '';
+  // Layout search pill navigates here with ?q= — honour it (server search + client-side filter below).
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,6 +67,8 @@ export default function Members() {
       setLoading(false);
     }
   }, [page, search, status]);
+
+  useEffect(() => { if (qParam) { setSearchInput(qParam); setSearch(qParam); setPage(1); } }, [qParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
 
@@ -160,6 +166,15 @@ export default function Members() {
     }
   }
 
+  // Client-side filter (name / phone / membershipId) on the fetched list,
+  // driven by the live search state (seeded from ?q= when the Layout search pill lands here).
+  const visibleItems = search
+    ? items.filter((m) => {
+        const q = search.trim().toLowerCase();
+        return (m.user?.fullName || '').toLowerCase().includes(q) || (m.user?.phone || '').toLowerCase().includes(q) || (m.membershipId || '').toLowerCase().includes(q);
+      })
+    : items;
+
   const formFields = (isAdd) => (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -189,11 +204,18 @@ export default function Members() {
   );
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Members</h1>
-        <Button onClick={openAdd}>+ Add Member</Button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Members"
+        subtitle="Every member, their status and membership — search, add, edit or view full history."
+        actions={[<Button key="add" onClick={openAdd}>+ Add Member</Button>]}
+      />
+      {qParam && (
+        <div className="flex items-center gap-2 text-sm text-gray-300">
+          <span>Search results for <b className="text-neon-soft">“{qParam}”</b> — {visibleItems.length} of {total} shown.</span>
+          <button className="font-medium text-neon-soft hover:underline" onClick={() => { setSearchParams({}); setSearchInput(''); setSearch(''); }}>Clear search</button>
+        </div>
+      )}
       {notice && <div className="mt-4 rounded-lg border border-emerald-800 bg-emerald-950/60 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
       {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-300">{error}</div>}
 
@@ -207,27 +229,20 @@ export default function Members() {
           <span className="ml-auto self-center text-sm text-gray-400">{total} member{total === 1 ? '' : 's'}</span>
         </div>
 
-        {loading ? <Spinner label="Loading members…" /> : items.length === 0 ? (
+        {loading ? <Spinner label="Loading members…" /> : visibleItems.length === 0 ? (
           <Empty message="No members found. Try a different search or add a member." />
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-xs uppercase text-gray-400">
-                  <th className="py-2 pr-3">Member</th>
-                  <th className="py-2 pr-3">Membership ID</th>
-                  <th className="py-2 pr-3">Phone</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Joined</th>
-                  <th className="py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((m) => (
-                  <tr key={m.id} className="cursor-pointer border-b border-gray-800/60 last:border-0 hover:bg-gray-800/40" onClick={() => openDetail(m)}>
+          <Table headers={['Member', 'Membership ID', 'Phone', 'Status', 'Joined', 'Actions']}>
+                {visibleItems.map((m) => (
+                  <tr key={m.id} className="cursor-pointer border-b border-gray-800/60 last:border-0 hover:bg-white/[0.03]" onClick={() => openDetail(m)}>
                     <td className="py-2.5 pr-3">
-                      <div className="font-medium">{m.user?.fullName || '—'}</div>
-                      <div className="text-xs text-gray-400">{m.user?.email || ''}</div>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={m.user?.fullName || '?'} />
+                        <div>
+                          <div className="font-medium">{m.user?.fullName || '—'}</div>
+                          <div className="text-xs text-gray-400">{m.user?.email || ''}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-2.5 pr-3 text-gray-300">{m.membershipId}</td>
                     <td className="py-2.5 pr-3 text-gray-300">{m.user?.phone || '—'}</td>
@@ -241,9 +256,7 @@ export default function Members() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </Table>
         )}
 
         <div className="mt-4 flex items-center justify-between text-sm">
@@ -293,7 +306,10 @@ export default function Members() {
         <div className="fixed inset-0 z-50 bg-black/70" onClick={() => setDetail(null)}>
           <div className="absolute right-0 top-0 h-full w-full max-w-md overflow-y-auto border-l border-gray-800 bg-gray-900 p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{detail.user?.fullName || 'Member'}</h2>
+              <div className="flex items-center gap-3">
+                <Avatar name={detail.user?.fullName || '?'} />
+                <h2 className="text-lg font-semibold">{detail.user?.fullName || 'Member'}</h2>
+              </div>
               <button onClick={() => setDetail(null)} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white">✕</button>
             </div>
             {detailLoading ? <Spinner label="Loading details…" /> : (

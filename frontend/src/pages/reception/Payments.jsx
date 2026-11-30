@@ -1,7 +1,7 @@
 // Receptionist payments — record a payment + today's payments table.
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
-import { Badge, Button, Card, Empty, Field, Spinner, formatDate, formatINR, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, PageHeader, Spinner, Table, formatDate, formatINR, inputCls } from '../../components/ui';
 
 const list = (d) => (Array.isArray(d) ? d : d?.items || []);
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Something went wrong';
@@ -66,7 +66,7 @@ export default function ReceptionPayments() {
         transactionRef: form.transactionRef || undefined,
         notes: form.notes || undefined,
       });
-      setMsg('Payment recorded ✓');
+      setMsg('Payment recorded.');
       setForm({ memberId: '', amount: '', method: 'CASH', subscriptionId: '', transactionRef: '', notes: '' });
       await loadToday();
     } catch (err) {
@@ -83,7 +83,7 @@ export default function ReceptionPayments() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Payments</h1>
+      <PageHeader title="Payments" subtitle="Record a payment and review today's payments." />
 
       <Card>
         <h2 className="text-lg font-semibold">Record a payment</h2>
@@ -119,23 +119,18 @@ export default function ReceptionPayments() {
           <span className="text-sm font-semibold text-neon-soft">Total: {formatINR(totalToday)}</span>
         </div>
         {todayPayments.length === 0 ? <Empty message="No payments recorded today yet." /> : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-800 text-left text-gray-400"><th className="py-2">Time</th><th>Member</th><th>Amount</th><th>Method</th><th>Status</th><th>Ref</th></tr></thead>
-              <tbody>
-                {todayPayments.map((p) => (
-                  <tr key={p.id} className="border-b border-gray-800/60">
-                    <td className="py-2">{p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
-                    <td className="font-medium">{p.member?.user?.fullName || p.memberName || `Member #${p.memberId}`}</td>
-                    <td className="font-medium">{formatINR(p.amount)}</td>
-                    <td>{p.method || '—'}</td>
-                    <td><Badge tone={p.status === 'COMPLETED' || p.status === 'PAID' ? 'green' : p.status === 'PENDING' ? 'amber' : 'gray'}>{p.status || '—'}</Badge></td>
-                    <td className="font-mono text-xs">{p.transactionRef || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table headers={['Time', 'Member', 'Amount', 'Method', 'Status', 'Ref']}>
+            {todayPayments.map((p) => (
+              <tr key={p.id} className="border-b border-gray-800/60">
+                <td className="py-2 pr-3">{p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+                <td className="py-2 pr-3 font-medium">{p.member?.user?.fullName || p.memberName || `Member #${p.memberId}`}</td>
+                <td className="py-2 pr-3 font-medium">{formatINR(p.amount)}</td>
+                <td className="py-2 pr-3">{p.method || '—'}</td>
+                <td className="py-2 pr-3"><Badge tone={p.status === 'COMPLETED' || p.status === 'PAID' ? 'green' : p.status === 'PENDING' ? 'amber' : 'gray'}>{p.status || '—'}</Badge></td>
+                <td className="py-2 font-mono text-xs">{p.transactionRef || '—'}</td>
+              </tr>
+            ))}
+          </Table>
         )}
       </Card>
     </div>
