@@ -1,0 +1,464 @@
+// Gymlane — Smart Gym Management & Automation System
+// Prisma schema (PostgreSQL — production target is RDS PostgreSQL).
+// For local dev testing without a Postgres server, DATABASE_URL can
+// point at a SQLite file; the schema stays PostgreSQL-compatible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Auth / RBAC ----------
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique // ADMIN, MEMBER, TRAINER, RECEPTIONIST
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  roleId       Int
+  role         Role      @relation(fields: [roleId], references: [id])
+  isActive     Boolean   @default(true)
+  deletedAt    DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  member       Member?
+  trainer      Trainer?
+  receptionist Receptionist?
+  auditLogs    AuditLog[]
+  notifications Notification[]
+  feedback     Feedback[]
+
+  @@index([roleId])
+  @@index([email])
+  @@map("users")
+}
+
+// ---------- People ----------
+model Member {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  membershipId   String   @unique // e.g. GYM-2026-0001 (generated on registration)
+  qrToken        String   @unique // server-validated secure token (never raw member data)
+  dateOfBirth    DateTime?
+  gender         String?
+  address        String?
+  emergencyName  String?
+  emergencyPhone String?
+  heightCm       Float?
+  weightKg       Float?
+  fitnessGoal    String?
+  status         String   @default("ACTIVE") // ACTIVE, INACTIVE, EXPIRED, SUSPENDED
+  joinedAt       DateTime @default(now())
+  deletedAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subscriptions       Subscription[]
+  payments            Payment[]
+  invoices            Invoice[]
+  attendance          Attendance[]
+  workoutLogs         WorkoutLog[]
+  dietPlans           DietPlan[]
+  fitnessProgress     FitnessProgress[]
+  trainerAssignments  TrainerAssignment[]
+  trainingSessions    TrainingSession[]
+  feedback            Feedback[]
+
+  @@index([status])
+  @@index([membershipId])
+  @@map("members")
+}
+
+model Trainer {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialization String?
+  experienceYears Int?
+  certifications String?
+  bio            String?
+  hourlyRate     Decimal?
+  isAvailable    Boolean  @default(true)
+  deletedAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  workoutPlans        WorkoutPlan[]
+  dietPlans           DietPlan[]
+  trainerAssignments  TrainerAssignment[]
+  trainingSessions    TrainingSession[]
+
+  @@map("trainers")
+}
+
+model Receptionist {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shift     String?
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("receptionists")
+}
+
+// ---------- Membership ----------
+model MembershipPlan {
+  id           Int      @id @default(autoincrement())
+  name         String   // Monthly, Quarterly, Half-yearly, Yearly, Personal Training
+  type         String   // MONTHLY, QUARTERLY, HALF_YEARLY, YEARLY, PERSONAL_TRAINING
+  durationDays Int
+  price        Decimal 
+  discountPct  Decimal  @default(0)
+  features     String?  // JSON string of feature list
+  isActive     Boolean  @default(true)
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  subscriptions Subscription[]
+
+  @@index([type])
+  @@map("membership_plans")
+}
+
+model Subscription {
+  id               Int      @id @default(autoincrement())
+  memberId         Int
+  member           Member   @relation(fields: [memberId], references: [id])
+  planId           Int
+  plan             MembershipPlan @relation(fields: [planId], references: [id])
+  startDate        DateTime
+  endDate          DateTime
+  status           String   @default("ACTIVE") // ACTIVE, EXPIRED, CANCELLED, PENDING
+  pricePaid        Decimal 
+  discountApplied  Decimal  @default(0)
+  renewalOfId      Int?
+  renewalOf        Subscription? @relation("RenewalChain", fields: [renewalOfId], references: [id])
+  renewals         Subscription[] @relation("RenewalChain")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([memberId])
+  @@index([status])
+  @@index([endDate])
+  @@map("subscriptions")
+}
+
+// ---------- Money ----------
+model Payment {
+  id             Int      @id @default(autoincrement())
+  memberId       Int
+  member         Member   @relation(fields: [memberId], references: [id])
+  subscriptionId Int?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  amount         Decimal 
+  method         String   // CASH, UPI, CARD, ONLINE_TEST
+  status         String   @default("COMPLETED") // PENDING, COMPLETED, FAILED, REFUNDED
+  transactionRef String?
+  notes          String?
+  receivedById   Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  invoice Invoice?
+
+  @@index([memberId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+model Invoice {
+  id          Int      @id @default(autoincrement())
+  invoiceNo   String   @unique // e.g. INV-2026-0001
+  paymentId   Int?     @unique
+  payment     Payment? @relation(fields: [paymentId], references: [id])
+  memberId    Int
+  member      Member   @relation(fields: [memberId], references: [id])
+  amount      Decimal 
+  taxAmount   Decimal  @default(0)
+  totalAmount Decimal 
+  status      String   @default("ISSUED") // ISSUED, PAID, VOID
+  pdfPath     String?
+  issuedAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([invoiceNo])
+  @@map("invoices")
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  category    String   // RENT, SALARY, EQUIPMENT, UTILITIES, OTHER
+  description String?
+  amount      Decimal 
+  spentOn     DateTime @default(now())
+  recordedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([spentOn])
+  @@map("expenses")
+}
+
+// ---------- Attendance (QR) ----------
+model Attendance {
+  id         Int      @id @default(autoincrement())
+  memberId   Int
+  member     Member   @relation(fields: [memberId], references: [id])
+  checkInAt  DateTime @default(now())
+  checkOutAt DateTime?
+  source     String   @default("QR") // QR, MANUAL
+  createdAt  DateTime @default(now())
+
+  @@index([memberId])
+  @@index([checkInAt])
+  @@map("attendance")
+}
+
+// ---------- Fitness ----------
+model WorkoutPlan {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  trainerId   Int?
+  trainer     Trainer? @relation(fields: [trainerId], references: [id])
+  level       String?  // BEGINNER, INTERMEDIATE, ADVANCED
+  goal        String?
+  durationWeeks Int?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  exercises WorkoutExercise[]
+  logs      WorkoutLog[]
+
+  @@index([trainerId])
+  @@map("workout_plans")
+}
+
+model WorkoutExercise {
+  id          Int      @id @default(autoincrement())
+  planId      Int
+  plan        WorkoutPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  name        String
+  muscleGroup String?
+  sets        Int?
+  reps        Int?
+  durationSec Int?
+  restSec     Int?
+  order       Int      @default(0)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([planId])
+  @@map("workout_exercises")
+}
+
+model WorkoutLog {
+  id          Int      @id @default(autoincrement())
+  memberId    Int
+  member      Member   @relation(fields: [memberId], references: [id])
+  planId      Int?
+  plan        WorkoutPlan? @relation(fields: [planId], references: [id])
+  exerciseName String
+  setsDone    Int?
+  repsDone    Int?
+  durationSec Int?
+  loggedAt    DateTime @default(now())
+
+  @@index([memberId])
+  @@index([loggedAt])
+  @@map("workout_logs")
+}
+
+model DietPlan {
+  id          Int      @id @default(autoincrement())
+  memberId    Int
+  member      Member   @relation(fields: [memberId], references: [id])
+  trainerId   Int?
+  trainer     Trainer? @relation(fields: [trainerId], references: [id])
+  title       String
+  goal        String?
+  dailyCalories Int?
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  meals DietMeal[]
+
+  @@index([memberId])
+  @@map("diet_plans")
+}
+
+model DietMeal {
+  id        Int      @id @default(autoincrement())
+  planId    Int
+  plan      DietPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  mealType  String   // BREAKFAST, LUNCH, SNACK, DINNER
+  name      String
+  items     String?  // JSON string of food items
+  calories  Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([planId])
+  @@map("diet_meals")
+}
+
+model FitnessProgress {
+  id          Int      @id @default(autoincrement())
+  memberId    Int
+  member      Member   @relation(fields: [memberId], references: [id])
+  recordedOn  DateTime @default(now())
+  weightKg    Float?
+  heightCm    Float?
+  bmi         Float?
+  bodyFatPct  Float?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  @@index([memberId])
+  @@index([recordedOn])
+  @@map("fitness_progress")
+}
+
+// ---------- Trainer ops ----------
+model TrainerAssignment {
+  id         Int      @id @default(autoincrement())
+  trainerId  Int
+  trainer    Trainer  @relation(fields: [trainerId], references: [id])
+  memberId   Int
+  member     Member   @relation(fields: [memberId], references: [id])
+  assignedAt DateTime @default(now())
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([trainerId, memberId])
+  @@index([trainerId])
+  @@index([memberId])
+  @@map("trainer_assignments")
+}
+
+model TrainingSession {
+  id          Int      @id @default(autoincrement())
+  trainerId   Int
+  trainer     Trainer  @relation(fields: [trainerId], references: [id])
+  memberId    Int
+  member      Member   @relation(fields: [memberId], references: [id])
+  scheduledAt DateTime
+  durationMin Int?
+  status      String   @default("SCHEDULED") // SCHEDULED, COMPLETED, CANCELLED
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([trainerId])
+  @@index([memberId])
+  @@index([scheduledAt])
+  @@map("training_sessions")
+}
+
+// ---------- Comms / ops ----------
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  type      String   // EXPIRY_REMINDER, INACTIVE, PAYMENT, WORKOUT, SESSION, SYSTEM
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+model Equipment {
+  id            Int      @id @default(autoincrement())
+  name          String
+  category      String?
+  status        String   @default("WORKING") // WORKING, MAINTENANCE, OUT_OF_ORDER
+  purchaseDate  DateTime?
+  lastServiceAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  maintenance MaintenanceRecord[]
+
+  @@index([status])
+  @@map("equipment")
+}
+
+model MaintenanceRecord {
+  id          Int      @id @default(autoincrement())
+  equipmentId Int
+  equipment   Equipment @relation(fields: [equipmentId], references: [id])
+  description String
+  cost        Decimal?
+  servicedAt  DateTime @default(now())
+  servicedBy  String?
+  createdAt   DateTime @default(now())
+
+  @@index([equipmentId])
+  @@map("maintenance_records")
+}
+
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  memberId  Int
+  member    Member   @relation(fields: [memberId], references: [id])
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  rating    Int      // 1-5
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@index([memberId])
+  @@map("feedback")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String?
+  entityId  Int?
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

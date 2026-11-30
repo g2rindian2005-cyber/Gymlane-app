@@ -1,0 +1,27 @@
+# Gymlane — example tfvars
+# Copy to terraform.tfvars and fill in real values:
+#   cp terraform.tfvars.example terraform.tfvars
+# NEVER commit a real terraform.tfvars to git.
+
+project_name = "gymlane"
+region       = "us-east-1"
+domain_name  = "gymlane.com"
+
+# --- Database (REQUIRED — all four RDS instances share these) ---
+db_username = "gymlane_admin"
+db_password = "CHANGE-ME-to-a-strong-random-password"
+
+# --- EC2 ---
+frontend_instance_type = "t3.micro"
+backend_instance_type  = "t3.micro"
+
+# Name of an existing EC2 key pair for SSH. Leave "" for no key pair.
+key_name = ""
+
+# --- HTTPS (DEFERRED — leave false until the certificate is ready) ---
+enable_https        = false
+acm_certificate_arn = ""
+
+# --- Notifications ---
+# Email subscribed to the SNS topic (you must confirm the AWS email).
+admin_email = ""

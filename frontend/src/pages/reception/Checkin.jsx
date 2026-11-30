@@ -1,0 +1,204 @@
+// Reception check-in / check-out — camera QR scanner + today's attendance.
+// Scans a member QR (JSON {"t": "..."} or bare token) and posts it to the
+// attendance endpoints. Mode toggle switches between check-in and check-out.
+import { useCallback, useEffect, useState } from 'react';
+import api from '../../api/client';
+import QrScanner from '../../components/QrScanner';
+import { Badge, Button, Card, Empty, Field, Spinner, formatDate, inputCls } from '../../components/ui';
+
+function timeOf(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+export default function Checkin() {
+  const [mode, setMode] = useState('check-in'); // 'check-in' | 'check-out'
+  const [result, setResult] = useState(null); // last successful scan result
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [scanKey, setScanKey] = useState(0); // bump to restart the scanner
+  const [today, setToday] = useState([]);
+  const [todayTotal, setTodayTotal] = useState(0);
+  const [todayLoading, setTodayLoading] = useState(true);
+  const [todayError, setTodayError] = useState('');
+  // Phase 9 manual token entry (camera scanner above is the Phase 10 UI,
+  // kept here since it already exists; manual entry works without a camera).
+  const [manualToken, setManualToken] = useState('');
+
+  const loadToday = useCallback(async () => {
+    setTodayLoading(true);
+    setTodayError('');
+    try {
+      const { data } = await api.get('/attendance/today', { params: { limit: 50 } });
+      setToday(Array.isArray(data.items) ? data.items : []);
+      setTodayTotal(data.total ?? data.items?.length ?? 0);
+    } catch (err) {
+      setTodayError(err.response?.data?.error || 'Could not load today\'s attendance.');
+    } finally {
+      setTodayLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadToday();
+  }, [loadToday]);
+
+  async function handleScan(token) {
+    setError('');
+    setResult(null);
+    setBusy(true);
+    try {
+      const endpoint = mode === 'check-in' ? '/attendance/check-in' : '/attendance/check-out';
+      const { data } = await api.post(endpoint, { token });
+      setResult({ ...data, mode });
+      loadToday();
+    } catch (err) {
+      setError(err.response?.data?.error || `Check-${mode === 'check-in' ? 'in' : 'out'} failed. Please try again.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function scanAgain() {
+    setResult(null);
+    setError('');
+    setScanKey((k) => k + 1);
+  }
+
+  function switchMode(next) {
+    if (next === mode) return;
+    setMode(next);
+    setResult(null);
+    setError('');
+    setScanKey((k) => k + 1);
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">Check-in / Check-out</h1>
+      <p className="mt-1 text-sm text-gray-400">
+        Scan a member&apos;s QR code with the camera, or enter their token manually.
+      </p>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card>
+          <div className="mb-4 flex gap-2">
+            <Button
+              variant={mode === 'check-in' ? 'primary' : 'secondary'}
+              onClick={() => switchMode('check-in')}
+              className="flex-1"
+            >
+              Check-in
+            </Button>
+            <Button
+              variant={mode === 'check-out' ? 'primary' : 'secondary'}
+              onClick={() => switchMode('check-out')}
+              className="flex-1"
+            >
+              Check-out
+            </Button>
+          </div>
+
+          {busy ? (
+            <Spinner label={mode === 'check-in' ? 'Checking in…' : 'Checking out…'} />
+          ) : result ? (
+            <div className="rounded-xl border border-emerald-800 bg-emerald-900/30 p-4">
+              <Badge tone="green">{result.mode === 'check-in' ? 'Checked in' : 'Checked out'}</Badge>
+              <p className="mt-3 text-lg font-semibold text-gray-100">{result.memberName}</p>
+              <p className="text-sm text-gray-300">Membership ID: {result.membershipId}</p>
+              <p className="mt-1 text-sm text-gray-400">
+                Check-in: {timeOf(result.checkInAt)}
+                {result.checkOutAt ? ` · Check-out: ${timeOf(result.checkOutAt)}` : ''}
+              </p>
+              <Button variant="secondary" onClick={scanAgain} className="mt-4">
+                Scan next member
+              </Button>
+            </div>
+          ) : (
+            <QrScanner key={scanKey} onScan={handleScan} onError={setError} />
+          )}
+
+          {error && !result && (
+            <div className="mt-4 rounded-lg border border-red-800 bg-red-900/30 px-4 py-3 text-sm text-red-200">
+              {error}
+              <div className="mt-3">
+                <Button variant="secondary" onClick={scanAgain}>
+                  Try again
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6 border-t border-gray-800 pt-4">
+            <Field label="Or enter the QR token manually">
+              <input
+                className={`${inputCls} font-mono`}
+                value={manualToken}
+                onChange={(e) => setManualToken(e.target.value)}
+                placeholder='Paste QR payload, e.g. {"t": "abc123…"} or just the token'
+              />
+            </Field>
+            <div className="mt-3 flex gap-2">
+              <Button
+                disabled={busy || !manualToken.trim()}
+                onClick={async () => { setMode('check-in'); await handleScan(manualToken.trim()); setManualToken(''); }}
+                className="flex-1"
+              >
+                ✓ Check-in
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy || !manualToken.trim()}
+                onClick={async () => { setMode('check-out'); await handleScan(manualToken.trim()); setManualToken(''); }}
+                className="flex-1"
+              >
+                Check-out
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Today&apos;s attendance</h2>
+            <Badge tone="orange">
+              {todayTotal} {todayTotal === 1 ? 'member' : 'members'}
+            </Badge>
+          </div>
+          <p className="mt-1 text-xs text-gray-500">{formatDate(new Date().toISOString())}</p>
+
+          {todayLoading ? (
+            <Spinner label="Loading today's attendance…" />
+          ) : todayError ? (
+            <div className="mt-4 rounded-lg border border-red-800 bg-red-900/30 px-4 py-3 text-sm text-red-200">
+              {todayError}
+            </div>
+          ) : today.length === 0 ? (
+            <Empty message="No check-ins yet today." />
+          ) : (
+            <ul className="mt-3 divide-y divide-gray-800">
+              {today.map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-gray-100">{row.memberName || '—'}</p>
+                    <p className="text-xs text-gray-500">{row.membershipId || ''}</p>
+                  </div>
+                  <div className="shrink-0 text-right text-xs">
+                    <p className="text-gray-300">In {timeOf(row.checkInAt)}</p>
+                    <p className={row.checkOutAt ? 'text-gray-300' : 'text-amber-400'}>
+                      {row.checkOutAt ? `Out ${timeOf(row.checkOutAt)}` : 'Still in gym'}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Button variant="ghost" onClick={loadToday} className="mt-3 px-0 text-neon-soft hover:bg-transparent hover:text-neon-light">
+            Refresh list
+          </Button>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Env / secrets
+.env
+.env.local
+backend/.env
+backend/.env.local
+
+# Dev database (SQLite stand-in — local testing only, never production)
+backend/dev.db
+backend/prisma/dev.db
+backend/*.db
+backend/*.db-journal
+
+# Build outputs
+frontend/dist/
+frontend/build/
+backend/dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
