@@ -2,6 +2,7 @@
 const prisma = require('../config/prisma');
 const { audit } = require('../utils/audit');
 const { sendMail } = require('../services/email');
+const { notify, notifyAdmins } = require('../services/notify');
 
 const PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'ONLINE_TEST'];
 
@@ -108,7 +109,10 @@ async function createPayment(req, res, next) {
 
     let subscription = null;
     if (subscriptionId !== undefined && subscriptionId !== null) {
-      subscription = await prisma.subscription.findUnique({ where: { id: Number(subscriptionId) } });
+      subscription = await prisma.subscription.findUnique({
+        where: { id: Number(subscriptionId) },
+        include: { plan: true },
+      });
       if (!subscription) return res.status(404).json({ error: 'Subscription not found' });
       if (subscription.memberId !== member.id) {
         return res.status(400).json({ error: 'Subscription does not belong to this member' });
@@ -160,6 +164,23 @@ async function createPayment(req, res, next) {
       } catch (mailErr) {
         console.error('[payment] confirmation email failed:', mailErr.message);
       }
+    }
+
+    // Notify the member + admins (best-effort: never fail the payment if notify fails).
+    try {
+      const planName = subscription && subscription.plan ? subscription.plan.name : 'your subscription';
+      await notify(member.user.id, {
+        type: 'PAYMENT',
+        title: 'Payment received',
+        message: `Payment of ₹${amountNum.toFixed(2)} received for ${planName}. Thank you!`,
+      });
+      await notifyAdmins({
+        type: 'PAYMENT',
+        title: 'Payment received',
+        message: `₹${amountNum.toFixed(2)} received from ${member.user.fullName}.`,
+      });
+    } catch (notifyErr) {
+      console.error('[payment] payment notification failed:', notifyErr.message);
     }
 
     const full = await prisma.payment.findUnique({

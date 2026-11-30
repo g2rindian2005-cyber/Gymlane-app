@@ -7,6 +7,7 @@
 const prisma = require('../config/prisma');
 const { getMemberQrDataUrl } = require('../services/qr');
 const { audit } = require('../utils/audit');
+const { notify } = require('../services/notify');
 
 function startOfDay(d = new Date()) {
   const x = new Date(d);
@@ -139,6 +140,13 @@ async function checkIn(req, res, next) {
       data: { memberId: member.id, checkInAt: new Date(), source: 'QR' },
     });
     await audit(req.user.id, 'ATTENDANCE_CHECK_IN', 'attendance', attendance.id, `${member.membershipId} checked in`);
+    // Notify the member (best-effort: never fail the check-in if notify fails).
+    try {
+      const time = attendance.checkInAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      await notify(member.user.id, { type: 'SESSION', title: 'Checked in', message: `You checked in at ${time}. Enjoy your workout!` });
+    } catch (notifyErr) {
+      console.error('[attendance] check-in notification failed:', notifyErr.message);
+    }
     return res.status(201).json({
       id: attendance.id,
       memberName: member.user.fullName,

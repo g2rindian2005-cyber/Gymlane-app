@@ -3,6 +3,7 @@ const prisma = require('../config/prisma');
 const { hashPassword, nextMembershipId, newQrToken } = require('../utils/auth');
 const { audit } = require('../utils/audit');
 const { sendMail } = require('../services/email');
+const { notifyAdmins } = require('../services/notify');
 
 function parsePagination(req) {
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -127,6 +128,13 @@ async function createMember(req, res, next) {
     });
 
     await audit(req.user.id, 'CREATE_MEMBER', 'members', member.id, `Member ${membershipId} created for ${email}`);
+
+    // Notify all admins (best-effort: never fail the member creation if notify fails).
+    try {
+      await notifyAdmins({ type: 'SYSTEM', title: 'New member joined', message: `${fullName} (${membershipId}) joined the gym.` });
+    } catch (notifyErr) {
+      console.error('[member] new-member notification failed:', notifyErr.message);
+    }
 
     sendMail({
       to: email,

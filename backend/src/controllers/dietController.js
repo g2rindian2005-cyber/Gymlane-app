@@ -2,6 +2,7 @@
 // Creating a plan also notifies the member (Notification row, type WORKOUT).
 const prisma = require('../config/prisma');
 const { audit } = require('../utils/audit');
+const { notify } = require('../services/notify');
 
 const MEAL_TYPES = ['BREAKFAST', 'LUNCH', 'SNACK', 'DINNER'];
 
@@ -141,14 +142,17 @@ async function createDietPlan(req, res, next) {
       include: PLAN_INCLUDE,
     });
 
-    await prisma.notification.create({
-      data: {
-        userId: member.userId,
+    // Notify the member (best-effort: never fail the plan creation if notify fails).
+    // notify() creates the Notification row AND pushes it live over Socket.IO.
+    try {
+      await notify(member.userId, {
         type: 'WORKOUT',
-        title: 'New diet plan assigned',
+        title: 'New diet plan',
         message: `A new diet plan "${title}" has been assigned to you.`,
-      },
-    });
+      });
+    } catch (notifyErr) {
+      console.error('[diet] diet-plan notification failed:', notifyErr.message);
+    }
     await audit(req.user.id, 'CREATE_DIET_PLAN', 'diet_plans', plan.id, `${title} for member ${member.membershipId}`);
     return res.status(201).json(plan);
   } catch (err) {

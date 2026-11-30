@@ -3,6 +3,8 @@
 // NOT wired into Layout.jsx — the parent does that.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../api/client';
+import { disconnectSocket, getSocket } from '../api/socket';
+import { useAuth } from '../context/AuthContext';
 
 function timeAgo(iso) {
   if (!iso) return '';
@@ -33,6 +35,7 @@ export default function NotificationsBell() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const boxRef = useRef(null);
+  const { user } = useAuth();
 
   const load = useCallback(async () => {
     try {
@@ -51,6 +54,26 @@ export default function NotificationsBell() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Live updates: join the user's Socket.IO room so a new notification
+  // re-fetches the list (and the unread badge) without a page refresh.
+  // REST polling on mount/open above stays as the fallback.
+  useEffect(() => {
+    if (!user?.id) {
+      disconnectSocket();
+      return undefined;
+    }
+    const socket = getSocket();
+    const join = () => socket.emit('join', user.id);
+    socket.on('connect', join);
+    socket.on('notification', load);
+    socket.connect();
+    join();
+    return () => {
+      socket.off('connect', join);
+      socket.off('notification', load);
+    };
+  }, [user?.id, load]);
 
   // Refresh whenever the dropdown is opened.
   useEffect(() => {

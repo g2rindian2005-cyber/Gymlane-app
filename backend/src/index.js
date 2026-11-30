@@ -16,7 +16,11 @@ const app = express();
 const server = http.createServer(app);
 
 // Socket.IO — real-time notifications (Phase 6).
+// Path /api/socket.io so the ALB's /api/* rule routes socket traffic to
+// the backend (the default /socket.io/ path would hit the frontend
+// target group). The frontend client uses the same path.
 const io = new Server(server, {
+  path: '/api/socket.io',
   cors: { origin: process.env.FRONTEND_URL || 'http://localhost:5173', credentials: true },
 });
 app.set('io', io);
