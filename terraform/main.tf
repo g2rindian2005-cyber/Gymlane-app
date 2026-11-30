@@ -163,7 +163,7 @@ resource "aws_route_table_association" "public_b" {
 # ALB: public HTTP only (HTTPS :443 is added later with the certificate).
 resource "aws_security_group" "alb" {
   name        = "${var.project_name}-alb-sg"
-  description = "ALB — allow HTTP from the internet"
+  description = "ALB - allow HTTP from the internet"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -188,7 +188,7 @@ resource "aws_security_group" "alb" {
 # TODO (production): restrict the SSH ingress CIDR to your own IP.
 resource "aws_security_group" "ec2" {
   name        = "${var.project_name}-ec2-sg"
-  description = "EC2 — HTTP/HTTPS from ALB, SSH for admin"
+  description = "EC2 - HTTP/HTTPS from ALB, SSH for admin"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -236,7 +236,7 @@ resource "aws_security_group" "ec2" {
 # RDS: PostgreSQL only from the EC2 instances — nothing else can reach it.
 resource "aws_security_group" "rds" {
   name        = "${var.project_name}-rds-sg"
-  description = "RDS — PostgreSQL only from the EC2 instances"
+  description = "RDS - PostgreSQL only from the EC2 instances"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -477,22 +477,22 @@ locals {
     admin = {
       identifier = "gymlane-admin"
       db_name    = "gymlane"
-      purpose    = "Admin panel database — hosts the app's full 24-table Prisma schema today (DATABASE_URL points here)"
+      purpose    = "Admin panel database - hosts the apps full 24-table Prisma schema today - DATABASE_URL points here"
     }
     member = {
       identifier = "gymlane-member"
       db_name    = "gymlane_member"
-      purpose    = "Member panel database (future per-panel wiring)"
+      purpose    = "Member panel database - future per-panel wiring"
     }
     trainer = {
       identifier = "gymlane-trainer"
       db_name    = "gymlane_trainer"
-      purpose    = "Trainer panel database (future per-panel wiring)"
+      purpose    = "Trainer panel database - future per-panel wiring"
     }
     reception = {
       identifier = "gymlane-reception"
       db_name    = "gymlane_reception"
-      purpose    = "Receptionist panel database (future per-panel wiring)"
+      purpose    = "Receptionist panel database - future per-panel wiring"
     }
   }
 }
