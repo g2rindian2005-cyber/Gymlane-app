@@ -56,6 +56,7 @@ const NAV = {
   ],
   MEMBER: [
     { to: '/member', label: 'Dashboard', icon: 'dashboard', end: true },
+    { to: '/member/attendance', label: 'My Attendance', icon: 'attendance' },
     { to: '/member/card', label: 'My Card & QR', icon: 'card' },
     { to: '/member/workouts', label: 'Workouts', icon: 'workouts' },
     { to: '/member/diet', label: 'Diet Plans', icon: 'diet' },

@@ -17,6 +17,7 @@ import AdminReports from './pages/admin/Reports';
 import AdminUsers from './pages/admin/Users';
 // Member pages
 import MemberDashboard from './pages/member/Dashboard';
+import MemberAttendance from './pages/member/Attendance';
 import MemberCard from './pages/member/Card';
 import MemberWorkouts from './pages/member/Workouts';
 import MemberDiet from './pages/member/Diet';
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="/admin/users" element={<AdminUsers />} />
             {/* Member */}
             <Route path="/member" element={<MemberDashboard />} />
+            <Route path="/member/attendance" element={<MemberAttendance />} />
             <Route path="/member/card" element={<MemberCard />} />
             <Route path="/member/workouts" element={<MemberWorkouts />} />
             <Route path="/member/diet" element={<MemberDiet />} />
