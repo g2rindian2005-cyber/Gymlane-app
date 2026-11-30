@@ -9,6 +9,13 @@ unless you changed the config.
 Live site: **https://357537384714.realhandsonlabs.net**
 AWS account: **357537384714** | Region: **us-east-1**
 
+> **Current app (2026-11-30):** login is **AWS Cognito** (register → email OTP
+> code → login; forgot-password on the login page). Notifications fire on
+> check-in / payment / new member / diet plan, and the bell updates live.
+> All of this is in the repo code — a rebuild + deploy below reproduces the
+> live site exactly as it runs now. The Cognito User Pool + client + 4 role
+> groups are in `main.tf`, so Terraform creates them for you.
+
 ---
 
 ## 1. Prerequisites
@@ -56,6 +63,31 @@ curl -s https://357537384714.realhandsonlabs.net/api/health
 Then open **https://357537384714.realhandsonlabs.net** in the browser — the
 login page must load.
 
+## 2b. First-run setup (fresh deploy only — skip if re-deploying the live site)
+
+After a **brand-new** Terraform deploy the database is empty and there are
+no users yet. Do this once, in order:
+
+```bash
+# 1. Seed the database (plans + demo data) from the Backend EC2
+ssh -i ~/.ssh/gymlane-deploy.pem ec2-user@3.85.228.73 \
+  "cd Gymlane-app/backend && npm run prisma:seed"
+
+# 2. Create the login accounts in Cognito (or let people self-register).
+#    Easiest: open the site, click Register, and sign up — Cognito emails
+#    a 6-digit OTP code to verify the email, then the account can log in.
+#    To make someone an admin/trainer/receptionist, add their Cognito user
+#    to the matching Cognito group (Admin / Trainer / Receptionist) in the
+#    AWS Cognito console, or with:
+#    aws cognito-idp admin-add-user-to-group --user-pool-id <pool-id> \
+#      --username <email> --group-name Admin --profile gymlane-deploy
+#    (the pool ID is in `terraform output` as cognito_user_pool_id)
+```
+
+The 4 demo logins from the live site (admin / reception / trainer / member)
+only exist on the live deployment — on a fresh deploy, register your own
+accounts as above.
+
 ## 3. After a code change (no Terraform needed)
 
 Terraform only manages **infrastructure** (VPC, EC2, ALB, RDS, DNS, HTTPS).
@@ -65,10 +97,20 @@ For **app code** changes, do NOT run Terraform — deploy the code directly:
 ```bash
 cd gymlane-app/frontend
 npm run build
-# copy dist/ to the Frontend EC2 (44.199.242.202), then restart Nginx
+# Copy the WHOLE dist/ contents to the Frontend EC2 (44.199.242.202),
+# preserving the assets/ subfolder, then reload Nginx.
 scp -r -i ~/.ssh/gymlane-deploy.pem dist/* ec2-user@44.199.242.202:/var/www/gymlane/dist/
-ssh -i ~/.ssh/gymlane-deploy.pem ec2-user@44.199.242.202 "sudo chmod -R a+rX /var/www/gymlane/dist && sudo systemctl restart nginx"
+ssh -i ~/.ssh/gymlane-deploy.pem ec2-user@44.199.242.202 "sudo chmod -R a+rX /var/www/gymlane/dist && sudo systemctl reload nginx"
 ```
+
+> **Do NOT copy a single bundle file to the dist root.** The built file
+> `dist/assets/index-XXXX.js` must land in `/var/www/gymlane/dist/assets/`,
+> not in `/var/www/gymlane/dist/`. If it lands in the wrong folder, the
+> browser gets the HTML page instead of the JavaScript and the whole site
+> shows a black screen. After copying, always check the bundle URL returns
+> real JavaScript, not HTML:
+> `curl -s https://357537384714.realhandsonlabs.net/assets/index-XXXX.js | head -c 100`
+> (it must start with JavaScript code, not `<!doctype html>`).
 
 **Backend change** (Node/Express):
 ```bash
@@ -80,6 +122,12 @@ ssh -i ~/.ssh/gymlane-deploy.pem ec2-user@3.85.228.73 "cd Gymlane-app/backend &&
 Only run `terraform apply` again when you changed an **infrastructure**
 setting (a variable in `terraform.tfvars`, or `main.tf` — for example
 turning HTTPS on/off or changing the domain).
+
+**Verify after any code deploy** (the site must behave exactly like the
+live one): open the site (login page loads) → log in → check the dashboard
+loads → do a check-in (Membership ID) → confirm the notification bell shows
+it. If the page is black, first check the bundle URL above — it is almost
+always the file landing in the wrong folder.
 
 ## 4. Back up the state file (do this before every apply)
 
@@ -115,6 +163,10 @@ Backups live in `~/workspace/gymlane-terraform-state-backups/`.
   (placeholders) belongs in the repo.
 - **Never run `terraform apply` with `-auto-approve`** unless you have
   already read the plan. The approval prompt is the safety check.
+- **Never copy a single frontend bundle file to `/var/www/gymlane/dist/`.**
+  It belongs in `/var/www/gymlane/dist/assets/`. A bundle in the wrong
+  folder makes the whole site a black screen (the browser gets HTML
+  instead of JavaScript). Always copy `dist/*` (whole folder) as in step 3.
 
 ## 6. If the plan shows unexpected changes
 
@@ -141,3 +193,6 @@ Backups live in `~/workspace/gymlane-terraform-state-backups/`.
 | State backups | `~/workspace/gymlane-terraform-state-backups/` |
 | Domain (HTTPS cert) | 357537384714.realhandsonlabs.net |
 | Old domain (cert pending) | gymlane.com — registrar nameservers not yet pointed at Route 53 |
+| Auth | AWS Cognito (pool `us-east-1_U9RlxiPTG`, client `1khub7gmslt5skjlarcm4bo511`) — register → email OTP → login |
+| Cognito groups | Admin / Member / Trainer / Receptionist (role comes from the group) |
+| Notifications | Check-in / payment / new member / diet plan → bell updates live (Socket.IO) |
